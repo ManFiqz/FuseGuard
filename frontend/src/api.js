@@ -69,4 +69,39 @@ export async function resolveAlert(id) {
   return res.data;
 }
 
+// ── Reports ──────────────────────────────────────────────────────────────────
+
+export async function fetchReportEvents({ page = 1, room = "" } = {}) {
+  const params = new URLSearchParams({ page, per_page: 20 });
+  if (room) params.append("room", room);
+  const res = await API.get(`/reports/events?${params}`);
+  return res.data;
+}
+
+export async function fetchTopRooms() {
+  const res = await API.get("/reports/top-rooms");
+  return res.data;
+}
+
+export async function fetchTopBreakers() {
+  const res = await API.get("/reports/top-breakers");
+  return res.data;
+}
+
+export async function downloadReport(format) {
+  const res = await API.get(`/reports/export?format=${format}`, {
+    responseType: "blob",
+  });
+  const ext  = format === "pdf" ? "pdf" : "xlsx";
+  const mime = format === "pdf"
+    ? "application/pdf"
+    : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const url = URL.createObjectURL(new Blob([res.data], { type: mime }));
+  const a   = document.createElement("a");
+  a.href     = url;
+  a.download = `fuseguard-report.${ext}`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default API;

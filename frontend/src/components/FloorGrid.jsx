@@ -1,47 +1,68 @@
-// src/components/FloorGrid.jsx
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 
 export default function FloorGrid({ rooms = [] }) {
   const navigate = useNavigate();
 
-  // group rooms by floor
-  const floors = useMemo(() => {
+  // Only rooms that currently have at least one TRIPPED breaker
+  const trippedFloors = useMemo(() => {
+    const trippedRooms = rooms.filter((r) =>
+      (r.breakers || []).some((b) => b.status === "TRIPPED")
+    );
     const map = {};
-    (rooms || []).forEach((r) => {
+    trippedRooms.forEach((r) => {
       const f = r.floor ?? "0";
       map[f] = map[f] || [];
       map[f].push(r);
     });
-    // sort floors numeric
-    return Object.keys(map).sort((a,b)=>Number(a)-Number(b)).map(k=>({ floor:k, rooms: map[k] }));
+    return Object.keys(map)
+      .sort((a, b) => Number(a) - Number(b))
+      .map((k) => ({ floor: k, rooms: map[k] }));
   }, [rooms]);
 
-  if (floors.length === 0) {
-    return <div className="card">No room data available</div>;
+  if (trippedFloors.length === 0) {
+    return (
+      <div className="card all-normal">
+        <span className="all-normal-icon">&#10003;</span>
+        All breakers normal — no active trips
+      </div>
+    );
   }
 
   return (
     <div className="floor-grid">
-      {floors.map((f) => (
+      {trippedFloors.map((f) => (
         <div key={f.floor} className="floor-card card">
           <div className="floor-title">Floor {f.floor}</div>
           <div className="rooms">
-            {f.rooms.map((r) => (
-              <div key={r.id} className="room-tile" onClick={() => navigate(`/rooms/${r.id}`)}>
-                <div className="room-id">{r.id}</div>
-                <div className="breaker-row">
-                  {(r.breakers || []).slice(0,6).map((b) => (
-                    <div key={b.id} className={`breaker ${b.status === "TRIPPED" ? "tripped" : "on"}`} title={`${b.id}: ${b.status}`}>
-                      {b.id}
-                    </div>
-                  ))}
+            {f.rooms.map((r) => {
+              const trippedBreakers = (r.breakers || []).filter(
+                (b) => b.status === "TRIPPED"
+              );
+              return (
+                <div
+                  key={r.id}
+                  className="room-tile tripped-tile"
+                  onClick={() => navigate(`/rooms/${r.id}`)}
+                >
+                  <div className="room-id">{r.id}</div>
+                  <div className="breaker-row">
+                    {trippedBreakers.map((b) => (
+                      <div
+                        key={b.id}
+                        className="breaker tripped"
+                        title={`${b.id}: TRIPPED`}
+                      >
+                        {b.id}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="room-meta">
+                    <span className="status tripped">Tripped</span>
+                  </div>
                 </div>
-                <div className="room-meta">
-                  <span className={`status ${r.status?.toLowerCase()}`}>{r.status || "Unknown"}</span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       ))}

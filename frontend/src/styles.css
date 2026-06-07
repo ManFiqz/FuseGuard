@@ -359,7 +359,36 @@
 .alert-list { list-style:none; margin:0; padding:0; }
 .alert-list li { border-bottom:1px solid rgba(255,255,255,0.02); }
 
-/* ensure sidebar is clickable and not covered */
+/* ── FloorGrid all-normal state ─────────────────────────────────────────────── */
+.all-normal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #7ed957;
+  padding: 20px 18px;
+}
+.all-normal-icon {
+  font-size: 22px;
+  color: #7ed957;
+}
+.tripped-tile {
+  border: 1px solid rgba(255, 107, 107, 0.45);
+  background: rgba(255, 107, 107, 0.06);
+}
+.tripped-tile:hover {
+  border-color: rgba(255, 107, 107, 0.75);
+  background: rgba(255, 107, 107, 0.12);
+}
+
+/* ── Reports page ───────────────────────────────────────────────────────────── */
+.reports-page { padding-bottom: 32px; }
+.reports-page h2 { margin: 0 0 4px; }
+.reports-page h3 { font-size: 15px; font-weight: 600; }
+.reports-page h4 { font-size: 13px; font-weight: 700; color: #9fb7d6; margin: 0; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ── ensure sidebar is clickable and not covered */
 .sidebar, .sidebar * { pointer-events: auto; }
 
 /* remove default browser focus/tap highlight on links and buttons (keep minimal focus-visible elsewhere) */

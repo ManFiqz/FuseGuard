@@ -9,6 +9,7 @@ Expected topic structure (published by the Raspberry Pi):
 
 import json
 import logging
+import ssl
 import threading
 import paho.mqtt.client as mqtt
 from services.alert_engine import process_breaker_update
@@ -31,6 +32,11 @@ class MQTTListener:
         self.client = mqtt.Client(client_id="fuseguard-backend")
         if self.user:
             self.client.username_pw_set(self.user, self.password)
+
+        # HiveMQ Cloud (and most cloud brokers) require TLS on port 8883
+        if self.port == 8883:
+            self.client.tls_set(tls_version=ssl.PROTOCOL_TLS_CLIENT)
+            logger.info("TLS enabled for MQTT connection")
 
         self.client.on_connect = self._on_connect
         self.client.on_message = self._on_message

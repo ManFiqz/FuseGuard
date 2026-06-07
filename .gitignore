@@ -1,0 +1,14 @@
+# Python
+backend/venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/*.pyc
+backend/fuseguard_dev.db
+backend/instance/
+
+# Environment — never commit real credentials
+backend/.env
+
+# Node
+frontend/node_modules/
+frontend/dist/

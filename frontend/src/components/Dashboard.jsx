@@ -55,7 +55,7 @@ export default function Dashboard() {
 
   return (
     <div className="dashboard">
-      <section className="summary">
+      <section className="stat-row">
         <div className="card">
           <h4>Total Rooms</h4>
           <div className="big">{summary.totalRooms}</div>
@@ -71,7 +71,7 @@ export default function Dashboard() {
         <div className="card">
           <h4>Tripped Breakers</h4>
           <div className="big">{summary.trippedBreakers ?? summary.activeAlerts}</div>
-          <div className="muted">Reed switch positions only</div>
+          <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>Reed switches only</div>
         </div>
       </section>
 
@@ -88,7 +88,7 @@ export default function Dashboard() {
             <li key={a.id} className={`alert ${a.severity?.toLowerCase() || ""}`}>
               <strong>{a.room}</strong> — {a.title}{" "}
               <span className="time">{a.time}</span>
-              <div className="summary">{a.summary}</div>
+              <div className="muted" style={{ marginTop: 3 }}>{a.summary}</div>
             </li>
           ))}
         </ul>

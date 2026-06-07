@@ -388,6 +388,27 @@
 .reports-page h3 { font-size: 15px; font-weight: 600; }
 .reports-page h4 { font-size: 13px; font-weight: 700; color: #9fb7d6; margin: 0; text-transform: uppercase; letter-spacing: 0.5px; }
 
+/* ── Settings page ──────────────────────────────────────────────────────────── */
+.settings-page h2 { margin: 0 0 16px; }
+.settings-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 0; }
+.settings-section-title {
+  font-size: 11px; font-weight: 700; color: #7a9cbf;
+  text-transform: uppercase; letter-spacing: 0.8px; margin: 0 0 14px;
+}
+.settings-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+  gap: 16px;
+}
+.settings-row:last-child { border-bottom: none; }
+.settings-label { font-size: 13px; font-weight: 600; color: #e6eef8; margin-bottom: 2px; }
+.settings-hint  { font-size: 11px; color: #7a9cbf; }
+.settings-input {
+  background: #0d1c2e; border: 1px solid rgba(255,255,255,0.1); color: #e6eef8;
+  border-radius: 6px; padding: 6px 10px; font-size: 13px; min-width: 140px;
+}
+.settings-input--sm { min-width: 80px; max-width: 80px; }
+
 /* ── ensure sidebar is clickable and not covered */
 .sidebar, .sidebar * { pointer-events: auto; }
 

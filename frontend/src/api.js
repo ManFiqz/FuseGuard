@@ -69,6 +69,28 @@ export async function resolveAlert(id) {
   return res.data;
 }
 
+// ── Settings ─────────────────────────────────────────────────────────────────
+
+export async function fetchSettings() {
+  const res = await API.get("/settings");
+  return res.data;
+}
+
+export async function saveSettings(patch) {
+  const res = await API.patch("/settings", patch);
+  return res.data;
+}
+
+export async function fetchSystemInfo() {
+  const res = await API.get("/settings/system-info");
+  return res.data;
+}
+
+export async function resolveAllAlerts() {
+  const res = await API.post("/settings/resolve-all");
+  return res.data;
+}
+
 // ── Reports ──────────────────────────────────────────────────────────────────
 
 export async function fetchReportEvents({ page = 1, room = "" } = {}) {

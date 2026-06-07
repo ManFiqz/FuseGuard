@@ -33,8 +33,12 @@ DEMO_TRIPS = {
 }
 
 DEFAULT_SETTINGS = {
-    "poll_interval_seconds": "5",
-    "alert_email_enabled": "false",
+    "hotel_name":                "FuseGuard Hotel",
+    "trip_alert_severity":       "critical",
+    "auto_resolve_on_reset":     "true",
+    "alert_repeat_minutes":      "0",
+    "heartbeat_timeout_seconds": "60",
+    "offline_alert_enabled":     "true",
 }
 
 

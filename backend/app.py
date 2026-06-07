@@ -24,10 +24,12 @@ def create_app():
     from routes.rooms import rooms_bp
     from routes.alerts import alerts_bp
     from routes.reports import reports_bp
+    from routes.settings import settings_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(rooms_bp)
     app.register_blueprint(alerts_bp)
     app.register_blueprint(reports_bp)
+    app.register_blueprint(settings_bp)
 
     # Dev-only simulate endpoint
     if app.config.get("DEBUG"):

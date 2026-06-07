@@ -1,0 +1,4 @@
+paho-mqtt==1.6.1
+python-dotenv==1.0.0
+gpiozero==2.0.1
+RPi.GPIO==0.7.1

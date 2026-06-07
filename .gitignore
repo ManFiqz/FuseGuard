@@ -8,6 +8,13 @@ backend/instance/
 
 # Environment — never commit real credentials
 backend/.env
+raspberry_pi/.env
+
+# Pi runtime artifacts
+raspberry_pi/venv/
+raspberry_pi/__pycache__/
+raspberry_pi/**/__pycache__/
+raspberry_pi/*.pyc
 
 # Node
 frontend/node_modules/

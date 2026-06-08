@@ -69,6 +69,28 @@ export async function resolveAlert(id) {
   return res.data;
 }
 
+// ── Staff ─────────────────────────────────────────────────────────────────────
+
+export async function fetchStaff() {
+  const res = await API.get("/staff");
+  return res.data;
+}
+
+export async function createStaff(data) {
+  const res = await API.post("/staff", data);
+  return res.data;
+}
+
+export async function updateStaff(id, data) {
+  const res = await API.patch(`/staff/${id}`, data);
+  return res.data;
+}
+
+export async function deleteStaff(id) {
+  const res = await API.delete(`/staff/${id}`);
+  return res.data;
+}
+
 // ── Settings ─────────────────────────────────────────────────────────────────
 
 export async function fetchSettings() {

@@ -49,5 +49,9 @@ if __name__ == "__main__":
         from services.mqtt_listener import MQTTListener
         MQTTListener(app).start()
 
+    # Alert repeater — re-notifies clients about stale open alerts
+    from services.alert_repeater import AlertRepeater
+    AlertRepeater(app).start()
+
     # socketio.run replaces app.run — required for WebSocket support
     socketio.run(app, port=5000, debug=True, allow_unsafe_werkzeug=True)

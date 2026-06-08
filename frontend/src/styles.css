@@ -558,6 +558,14 @@ select option { background: #0c1628; }
 /* ── Summary (override for alert text in dashboard — just plain text) ─────── */
 div.summary { color: var(--text-2); font-size: 13px; margin-top: 4px; }
 
+/* ── Room List toolbar ────────────────────────────────────────────────────── */
+.rl-toolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
 /* ── Modal ────────────────────────────────────────────────────────────────── */
 .modal-overlay {
   position: fixed;

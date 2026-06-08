@@ -1,19 +1,45 @@
-from flask import Blueprint, jsonify, request
-from flask_jwt_extended import jwt_required
-from extensions import db
-from models import Alert
+import json
 from datetime import datetime
+from flask import Blueprint, jsonify, request
+from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
+from extensions import db
+from models import Alert, Room, User
 
 alerts_bp = Blueprint("alerts", __name__)
+
+
+def _technician_room_ids():
+    """Return allowed room IDs for a technician, or None if unrestricted."""
+    claims = get_jwt()
+    if claims.get("role") != "technician":
+        return None
+    user = User.query.get(int(get_jwt_identity()))
+    if not user:
+        return None
+    floors = json.loads(user.floor_assignments or "[]")
+    if not floors:
+        return None
+    return [r.id for r in Room.query.filter(Room.floor.in_(floors)).with_entities(Room.id)]
 
 
 @alerts_bp.route("/api/alerts")
 @jwt_required()
 def alerts():
     status_filter = request.args.get("status", "open")
+    room_filter   = request.args.get("room", "").strip()
+
     query = Alert.query.order_by(Alert.created_at.desc())
+
     if status_filter != "all":
         query = query.filter_by(status=status_filter)
+
+    if room_filter:
+        query = query.filter(Alert.room_id == room_filter)
+
+    allowed_ids = _technician_room_ids()
+    if allowed_ids is not None:
+        query = query.filter(Alert.room_id.in_(allowed_ids))
+
     return jsonify([a.to_dict() for a in query.all()])
 
 

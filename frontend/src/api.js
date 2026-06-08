@@ -54,8 +54,10 @@ export async function fetchRoom(id) {
   return res.data;
 }
 
-export async function fetchAlerts() {
-  const res = await API.get("/alerts");
+export async function fetchAlerts({ status = "open", room = "" } = {}) {
+  const params = new URLSearchParams({ status });
+  if (room) params.append("room", room);
+  const res = await API.get(`/alerts?${params}`);
   return res.data;
 }
 

@@ -11,10 +11,20 @@ import json
 import logging
 import ssl
 import threading
+import time
+from datetime import datetime
+
 import paho.mqtt.client as mqtt
-from services.alert_engine import process_breaker_update
+from services.alert_engine import (
+    process_breaker_update,
+    process_room_offline,
+    process_room_online,
+)
 
 logger = logging.getLogger(__name__)
+
+# How often (seconds) the checker thread wakes to evaluate heartbeat ages
+_CHECKER_INTERVAL = 30
 
 
 class MQTTListener:
@@ -27,6 +37,12 @@ class MQTTListener:
         self.password = cfg.get("MQTT_BROKER_PASSWORD", "")
         self.base_topic = cfg.get("MQTT_BASE_TOPIC", "fuseguard")
         self.client = None
+
+        # Heartbeat tracking: {room_id: datetime of last heartbeat}
+        self._last_heartbeat: dict = {}
+        # Rooms that currently have an active PI_OFFLINE alert open
+        self._offline_alerted: set = set()
+        self._hb_lock = threading.Lock()
 
     def start(self):
         self.client = mqtt.Client(client_id="fuseguard-backend")
@@ -45,6 +61,12 @@ class MQTTListener:
 
         thread = threading.Thread(target=self._run, daemon=True, name="mqtt-listener")
         thread.start()
+
+        checker = threading.Thread(
+            target=self._heartbeat_check_loop, daemon=True, name="hb-checker"
+        )
+        checker.start()
+
         logger.info("MQTT listener thread started (broker=%s:%s)", self.host, self.port)
 
     def _run(self):
@@ -73,12 +95,59 @@ class MQTTListener:
             payload = json.loads(msg.payload.decode())
 
             if event_type == "breakers":
-                # Filter to breaker keys only (ignore "ts" etc.)
                 states = {k: v for k, v in payload.items() if k.startswith("B")}
                 process_breaker_update(self.app, room_id, states)
 
+            elif event_type == "heartbeat":
+                self._handle_heartbeat(room_id)
+
         except Exception as exc:
             logger.error("Error handling MQTT message on %s: %s", msg.topic, exc)
+
+    def _handle_heartbeat(self, room_id: str):
+        """Update last-seen time and resolve any active offline alert."""
+        with self._hb_lock:
+            previously_offline = room_id in self._offline_alerted
+            self._last_heartbeat[room_id] = datetime.utcnow()
+            if previously_offline:
+                self._offline_alerted.discard(room_id)
+
+        if previously_offline:
+            process_room_online(self.app, room_id)
+            logger.info("Room %s heartbeat resumed — offline alert resolved", room_id)
+
+    def _heartbeat_check_loop(self):
+        """Daemon thread: checks heartbeat ages every _CHECKER_INTERVAL seconds."""
+        while True:
+            time.sleep(_CHECKER_INTERVAL)
+            self._check_heartbeats()
+
+    def _check_heartbeats(self):
+        """Read timeout from settings and flag any stale rooms."""
+        try:
+            with self.app.app_context():
+                from models import Setting
+                offline_enabled = Setting.query.filter_by(key="offline_alert_enabled").first()
+                if offline_enabled and offline_enabled.value.lower() == "false":
+                    return  # Feature disabled in settings
+
+                timeout_row = Setting.query.filter_by(key="heartbeat_timeout_seconds").first()
+                timeout_s = int(timeout_row.value) if timeout_row else 60
+
+            now = datetime.utcnow()
+            with self._hb_lock:
+                snapshot = dict(self._last_heartbeat)
+                already_alerted = set(self._offline_alerted)
+
+            for room_id, last_seen in snapshot.items():
+                elapsed = (now - last_seen).total_seconds()
+                if elapsed > timeout_s and room_id not in already_alerted:
+                    with self._hb_lock:
+                        self._offline_alerted.add(room_id)
+                    process_room_offline(self.app, room_id, elapsed)
+
+        except Exception as exc:
+            logger.error("Heartbeat checker error: %s", exc)
 
     def _on_disconnect(self, client, userdata, rc):
         if rc != 0:

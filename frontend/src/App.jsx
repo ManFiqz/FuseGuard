@@ -1,5 +1,5 @@
 import "./styles.css";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useNavigate } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import PrivateRoute from "./auth/PrivateRoute";
 import LoginPage from "./auth/LoginPage";
@@ -12,6 +12,18 @@ import AlertCenter from "./components/AlertCenter";
 import Reports from "./components/Reports";
 import Settings from "./components/Settings";
 import Staff from "./components/Staff";
+
+function NotFound() {
+  const navigate = useNavigate();
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "60vh", gap: 16, textAlign: "center" }}>
+      <div style={{ fontSize: 48, fontWeight: 800, color: "var(--text-3)" }}>404</div>
+      <div style={{ fontSize: 18, fontWeight: 600, color: "var(--text)" }}>Page not found</div>
+      <p className="muted" style={{ maxWidth: 320 }}>The page you're looking for doesn't exist or you don't have permission to view it.</p>
+      <button className="btn" onClick={() => navigate("/")}>Back to Dashboard</button>
+    </div>
+  );
+}
 
 function AppShell() {
   return (
@@ -36,6 +48,7 @@ function AppShell() {
                 <Staff />
               </PrivateRoute>
             } />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </div>
       </div>

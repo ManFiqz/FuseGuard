@@ -6,7 +6,7 @@ Mutates the DB and pushes Socket.IO events to all connected dashboard clients.
 import logging
 from datetime import datetime
 from extensions import db, socketio
-from models import CircuitBreaker, Alert, Room
+from models import CircuitBreaker, Alert, Room, Setting
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +46,9 @@ def process_breaker_update(app, room_id, breaker_states: dict):
                 _create_alert(room_id, label)
 
             elif new_status == "ON" and old_status == "TRIPPED":
-                _auto_resolve(room_id, label)
+                resolve_row = Setting.query.filter_by(key="auto_resolve_on_reset").first()
+                if not resolve_row or resolve_row.value.lower() != "false":
+                    _auto_resolve(room_id, label)
 
         if changed:
             db.session.commit()
@@ -55,11 +57,17 @@ def process_breaker_update(app, room_id, breaker_states: dict):
             logger.info("Room %s updated — emitted breaker_update", room_id)
 
 
+def _get_setting(key, default):
+    row = Setting.query.filter_by(key=key).first()
+    return row.value if row else default
+
+
 def _create_alert(room_id, breaker_label):
+    severity = _get_setting("trip_alert_severity", "critical").lower()
     alert = Alert(
         room_id=room_id,
         breaker_label=breaker_label,
-        severity="critical",
+        severity=severity,
         title="Breaker Tripped",
         summary=(
             f"Reed switch {breaker_label} opened in Room {room_id}. "
@@ -86,3 +94,58 @@ def _auto_resolve(room_id, breaker_label):
         open_alert.resolved_at = datetime.utcnow()
         socketio.emit("alert_resolved", {"id": f"AL-{open_alert.id:04d}"})
         logger.info("Auto-resolved alert %s (breaker reset)", open_alert.id)
+
+
+def process_room_offline(app, room_id, elapsed_seconds: float):
+    """
+    Called by the heartbeat checker when a Pi has not sent a heartbeat within the
+    configured timeout. Creates a warning alert if none already exists for this outage.
+    """
+    with app.app_context():
+        room = Room.query.get(room_id)
+        if not room:
+            return
+        # Avoid duplicate offline alerts — only create one per outage
+        existing = Alert.query.filter_by(
+            room_id=room_id,
+            breaker_label="PI_OFFLINE",
+            status="open",
+        ).first()
+        if existing:
+            return
+
+        alert = Alert(
+            room_id=room_id,
+            breaker_label="PI_OFFLINE",
+            severity="warning",
+            title="Room Node Offline",
+            summary=(
+                f"Raspberry Pi in Room {room_id} has not sent a heartbeat for "
+                f"{int(elapsed_seconds)}s. The room may have lost power or network."
+            ),
+            status="open",
+            created_at=datetime.utcnow(),
+        )
+        db.session.add(alert)
+        db.session.commit()
+        socketio.emit("new_alert", alert.to_dict())
+        logger.warning("Room %s Pi offline alert created (%.0fs gap)", room_id, elapsed_seconds)
+
+
+def process_room_online(app, room_id):
+    """
+    Called by the heartbeat checker when a Pi that was previously silent resumes
+    sending heartbeats. Auto-resolves any open offline alert for that room.
+    """
+    with app.app_context():
+        open_alert = Alert.query.filter_by(
+            room_id=room_id,
+            breaker_label="PI_OFFLINE",
+            status="open",
+        ).first()
+        if open_alert:
+            open_alert.status = "resolved"
+            open_alert.resolved_at = datetime.utcnow()
+            db.session.commit()
+            socketio.emit("alert_resolved", {"id": f"AL-{open_alert.id:04d}"})
+            logger.info("Room %s Pi back online — offline alert resolved", room_id)

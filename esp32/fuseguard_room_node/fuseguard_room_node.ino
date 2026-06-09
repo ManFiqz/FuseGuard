@@ -1,37 +1,70 @@
-// FuseGuard - Room Node v3
-// Topic format matches backend MQTTListener:
-//   fuseguard/rooms/{ROOM_ID}/breakers  → {"B1":"ON","B2":"TRIPPED","B3":"ON","B4":"ON","ts":...}
-//   fuseguard/rooms/{ROOM_ID}/heartbeat → {"pi_id":"esp32-101","uptime_s":...,"ts":...}
+// FuseGuard - Room Node v4
+// Broker IP and Room ID are configured via the captive portal on first boot —
+// the same firmware binary can be flashed on every node without modification.
+//
+// Topic format:
+//   fuseguard/rooms/{roomId}/breakers  → {"B1":"ON","B2":"TRIPPED","B3":"ON","B4":"ON","ts":...}
+//   fuseguard/rooms/{roomId}/heartbeat → {"pi_id":"esp32-{roomId}","uptime_s":...,"ts":...}
 //
 // Circuit mapping: B1=Lights, B2=AC, B3=Outlets, B4=Bathroom
 
 #include <WiFiManager.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
+#include <Preferences.h>
 #include "config.h"
 
 // ── Circuit definitions ───────────────────────────────────────────────────────
-const int NUM_CIRCUITS      = 4;
-const int LED_PINS[]        = { 5,    18,   19,        22 };
-const int BTN_PINS[]        = { 27,   26,   25,        33 };
-const char* BREAKER_LABELS[] = { "B1", "B2", "B3",     "B4" };
+const int NUM_CIRCUITS       = 6;
+const int LED_PINS[]         = { 5,    18,   19,   22,   4,    21   };
+const int BTN_PINS[]         = { 27,   26,   25,   33,   32,   14   };
+const char* BREAKER_LABELS[] = { "B1", "B2", "B3", "B4", "B5", "B6" };
+
+// ── Timing constants ──────────────────────────────────────────────────────────
+const unsigned long DEBOUNCE_MS   = 50;
+const unsigned long HEARTBEAT_MS  = 30000;
+const unsigned long CFG_HOLD_MS   = 3000;   // hold BOOT button this long to open portal
+
+// Built-in BOOT button — held low opens config portal without resetting WiFi
+const int CFG_BTN_PIN = 0;
 
 // ── State ─────────────────────────────────────────────────────────────────────
-const unsigned long DEBOUNCE_MS  = 50;
-const unsigned long HEARTBEAT_MS = 30000;
-
-bool lastState[NUM_CIRCUITS];
 bool stableState[NUM_CIRCUITS];
+bool lastState[NUM_CIRCUITS];
 unsigned long lastChangeTime[NUM_CIRCUITS];
-unsigned long lastHeartbeat = 0;
+unsigned long lastHeartbeat   = 0;
+unsigned long cfgBtnPressedAt = 0;
+bool          cfgBtnHeld      = false;
 
+// ── Runtime config (loaded from flash, editable via portal) ──────────────────
+char g_broker[40];
+char g_roomId[10];
+
+Preferences  prefs;
 WiFiClient   wifiClient;
 PubSubClient mqtt(wifiClient);
 
+// ── Flash helpers ─────────────────────────────────────────────────────────────
+void loadConfig() {
+  prefs.begin("fuseguard", true);
+  String b = prefs.getString("broker",  MQTT_BROKER_DEFAULT);
+  String r = prefs.getString("room_id", ROOM_ID_DEFAULT);
+  prefs.end();
+  b.toCharArray(g_broker, sizeof(g_broker));
+  r.toCharArray(g_roomId, sizeof(g_roomId));
+}
+
+void saveConfig(const char* broker, const char* roomId) {
+  prefs.begin("fuseguard", false);
+  prefs.putString("broker",  broker);
+  prefs.putString("room_id", roomId);
+  prefs.end();
+}
+
 // ── MQTT helpers ──────────────────────────────────────────────────────────────
 void connectMQTT() {
-  mqtt.setServer(MQTT_BROKER, MQTT_PORT);
-  String clientId = "fuseguard-room-" + String(ROOM_ID);
+  mqtt.setServer(g_broker, MQTT_PORT);
+  String clientId = String("fuseguard-room-") + g_roomId;
   Serial.print("Connecting to MQTT...");
   unsigned long start = millis();
   while (!mqtt.connected()) {
@@ -43,14 +76,12 @@ void connectMQTT() {
 
 void publishBreakers() {
   if (!mqtt.connected()) return;
-
   char topic[64];
-  snprintf(topic, sizeof(topic), "fuseguard/rooms/%s/breakers", ROOM_ID);
+  snprintf(topic, sizeof(topic), "fuseguard/rooms/%s/breakers", g_roomId);
 
   StaticJsonDocument<192> doc;
-  for (int i = 0; i < NUM_CIRCUITS; i++) {
+  for (int i = 0; i < NUM_CIRCUITS; i++)
     doc[BREAKER_LABELS[i]] = (stableState[i] == HIGH) ? "ON" : "TRIPPED";
-  }
   doc["ts"] = millis();
 
   char payload[192];
@@ -61,12 +92,11 @@ void publishBreakers() {
 
 void publishHeartbeat() {
   if (!mqtt.connected()) return;
-
   char topic[64];
-  snprintf(topic, sizeof(topic), "fuseguard/rooms/%s/heartbeat", ROOM_ID);
+  snprintf(topic, sizeof(topic), "fuseguard/rooms/%s/heartbeat", g_roomId);
 
   StaticJsonDocument<128> doc;
-  doc["pi_id"]    = "esp32-" + String(ROOM_ID);
+  doc["pi_id"]    = String("esp32-") + g_roomId;
   doc["uptime_s"] = millis() / 1000;
   doc["ts"]       = millis();
 
@@ -81,6 +111,8 @@ void setup() {
   Serial.begin(115200);
   delay(500);
 
+  pinMode(CFG_BTN_PIN, INPUT_PULLUP);
+
   for (int i = 0; i < NUM_CIRCUITS; i++) {
     pinMode(LED_PINS[i], OUTPUT);
     pinMode(BTN_PINS[i], INPUT_PULLUP);
@@ -90,28 +122,91 @@ void setup() {
     lastChangeTime[i] = 0;
   }
 
+  // Load broker IP and room ID saved from previous portal session
+  loadConfig();
+  Serial.printf("\nSaved config → broker: %s  room: %s\n", g_broker, g_roomId);
+
+  // Custom portal fields, pre-filled with saved values
+  WiFiManagerParameter paramBroker("broker", "MQTT Broker IP",       g_broker, 40);
+  WiFiManagerParameter paramRoom(  "room",   "Room ID (e.g. 205)",   g_roomId, 10);
+
   WiFiManager wm;
+  wm.addParameter(&paramBroker);
+  wm.addParameter(&paramRoom);
   wm.setConfigPortalTimeout(120);
-  Serial.println("\nStarting WiFi...");
+
+  Serial.println("Starting WiFi...");
   if (!wm.autoConnect("FuseGuard-Setup")) {
     Serial.println("WiFi portal timed out — restarting.");
     ESP.restart();
   }
-  Serial.print("WiFi connected. IP: "); Serial.println(WiFi.localIP());
+
+  // Persist whatever the portal returned (same values if portal wasn't shown)
+  saveConfig(paramBroker.getValue(), paramRoom.getValue());
+  strncpy(g_broker, paramBroker.getValue(), sizeof(g_broker));
+  strncpy(g_roomId, paramRoom.getValue(), sizeof(g_roomId));
+
+  Serial.printf("WiFi OK. IP: %s\n", WiFi.localIP().toString().c_str());
+  Serial.printf("Room: %s  Broker: %s:%d\n\n", g_roomId, g_broker, MQTT_PORT);
 
   connectMQTT();
-  publishBreakers();   // send initial state on boot
+  publishBreakers();
   publishHeartbeat();
 
-  Serial.println("\n=== FuseGuard Room Node Ready ===");
-  Serial.println("All circuits NORMAL. Press a button to simulate a breaker trip.\n");
+  Serial.println("=== FuseGuard Room Node Ready ===");
+  Serial.printf("Room %s — all circuits NORMAL. Press a button to simulate a trip.\n\n", g_roomId);
+}
+
+// ── Config portal trigger (hold BOOT button 3 s) ──────────────────────────────
+void checkConfigButton() {
+  bool pressed = (digitalRead(CFG_BTN_PIN) == LOW);
+
+  if (pressed && !cfgBtnHeld) {
+    cfgBtnHeld      = true;
+    cfgBtnPressedAt = millis();
+    Serial.println("[CONFIG] BOOT pressed — hold for 3 s to open portal...");
+
+  } else if (!pressed && cfgBtnHeld) {
+    cfgBtnHeld = false;
+    Serial.println("[CONFIG] Released too early.");
+
+  } else if (cfgBtnHeld && (millis() - cfgBtnPressedAt >= CFG_HOLD_MS)) {
+    cfgBtnHeld = false;
+    Serial.println("[CONFIG] Held 3 s — opening portal. Connect to FuseGuard-Setup.");
+
+    // Flash all LEDs 3 times as visual confirmation
+    for (int f = 0; f < 3; f++) {
+      for (int i = 0; i < NUM_CIRCUITS; i++) digitalWrite(LED_PINS[i], LOW);
+      delay(150);
+      for (int i = 0; i < NUM_CIRCUITS; i++) digitalWrite(LED_PINS[i], HIGH);
+      delay(150);
+    }
+
+    WiFiManagerParameter paramBroker("broker", "MQTT Broker IP",     g_broker, 40);
+    WiFiManagerParameter paramRoom(  "room",   "Room ID (e.g. 205)", g_roomId, 10);
+
+    WiFiManager wm;
+    wm.addParameter(&paramBroker);
+    wm.addParameter(&paramRoom);
+    wm.setConfigPortalTimeout(120);
+    wm.startConfigPortal("FuseGuard-Setup");
+
+    saveConfig(paramBroker.getValue(), paramRoom.getValue());
+    strncpy(g_broker, paramBroker.getValue(), sizeof(g_broker));
+    strncpy(g_roomId, paramRoom.getValue(), sizeof(g_roomId));
+
+    Serial.printf("[CONFIG] Saved → room: %s  broker: %s\n", g_roomId, g_broker);
+    mqtt.disconnect();
+  }
 }
 
 // ── Loop ──────────────────────────────────────────────────────────────────────
 void loop() {
+  checkConfigButton();
+
   if (WiFi.status() == WL_CONNECTED && !mqtt.connected()) {
     connectMQTT();
-    if (mqtt.connected()) publishBreakers();  // sync DB when backend restarts
+    if (mqtt.connected()) publishBreakers();  // re-sync DB on reconnect
   }
   mqtt.loop();
 
@@ -122,7 +217,7 @@ void loop() {
 
     if (reading != lastState[i]) {
       lastChangeTime[i] = millis();
-      lastState[i] = reading;
+      lastState[i]      = reading;
     }
 
     if ((millis() - lastChangeTime[i]) >= DEBOUNCE_MS && reading != stableState[i]) {
@@ -131,17 +226,16 @@ void loop() {
 
       if (stableState[i] == LOW) {
         digitalWrite(LED_PINS[i], LOW);
-        Serial.print("[ALERT] TRIPPED  → "); Serial.println(BREAKER_LABELS[i]);
+        Serial.printf("[ALERT] TRIPPED  → %s\n", BREAKER_LABELS[i]);
       } else {
         digitalWrite(LED_PINS[i], HIGH);
-        Serial.print("[OK]    RESTORED → "); Serial.println(BREAKER_LABELS[i]);
+        Serial.printf("[OK]    RESTORED → %s\n", BREAKER_LABELS[i]);
       }
     }
   }
 
   if (anyChange) publishBreakers();
 
-  // Heartbeat every 30 seconds
   if (millis() - lastHeartbeat >= HEARTBEAT_MS) {
     lastHeartbeat = millis();
     publishHeartbeat();

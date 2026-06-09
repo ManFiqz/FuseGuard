@@ -48,8 +48,18 @@ if (-not $port) {
     Write-Host "Found board on: $port" -ForegroundColor Green
 }
 
-# ── Upload ───────────────────────────────────────────────────────────────────
+# ── Compile + Upload ─────────────────────────────────────────────────────────
 if (-not $monitor) {
+    Write-Host ""
+    Write-Host "Compiling sketch..." -ForegroundColor Cyan
+    arduino-cli compile --fqbn $FQBN $SKETCH
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host ""
+        Write-Host "Compile failed. Check the sketch for errors." -ForegroundColor Red
+        exit 1
+    }
+    Write-Host "Compile successful." -ForegroundColor Green
+
     Write-Host ""
     Write-Host "Uploading to $port ..." -ForegroundColor Cyan
     arduino-cli upload --fqbn $FQBN --port $port $SKETCH

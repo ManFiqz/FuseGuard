@@ -19,3 +19,11 @@ raspberry_pi/*.pyc
 # Node
 frontend/node_modules/
 frontend/dist/
+
+# Docs — reference and template files (not project output)
+docs/PSM report 1.0.pdf
+docs/Template PSM Report 2020 _v1.docx
+docs/reference report.docx
+
+# Claude auto-memory (local only)
+memory/

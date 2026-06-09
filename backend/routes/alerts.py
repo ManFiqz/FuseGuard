@@ -2,8 +2,8 @@ import json
 from datetime import datetime
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
-from extensions import db
-from models import Alert, Room, User
+from extensions import db, socketio
+from models import Alert, CircuitBreaker, Room, User
 
 alerts_bp = Blueprint("alerts", __name__)
 
@@ -61,5 +61,20 @@ def resolve_alert(alert_id):
     if alert.status in ("open", "acknowledged"):
         alert.status = "resolved"
         alert.resolved_at = datetime.utcnow()
+
+        # Also reset the circuit breaker so the dashboard icon clears
+        breaker = CircuitBreaker.query.filter_by(
+            room_id=alert.room_id, label=alert.breaker_label
+        ).first()
+        if breaker and breaker.status == "TRIPPED":
+            breaker.status = "ON"
+            breaker.last_changed_at = datetime.utcnow()
+
         db.session.commit()
+
+        # Push live update to dashboard
+        room = Room.query.get(alert.room_id)
+        if room:
+            socketio.emit("breaker_update", room.to_dict())
+
     return jsonify(alert.to_dict())

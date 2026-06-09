@@ -44,14 +44,12 @@ def create_app():
 app = create_app()
 
 if __name__ == "__main__":
-    # Start MQTT listener only if a broker host is configured
     if app.config.get("MQTT_BROKER_HOST"):
         from services.mqtt_listener import MQTTListener
         MQTTListener(app).start()
 
-    # Alert repeater — re-notifies clients about stale open alerts
     from services.alert_repeater import AlertRepeater
     AlertRepeater(app).start()
 
-    # socketio.run replaces app.run — required for WebSocket support
-    socketio.run(app, port=5000, debug=True, allow_unsafe_werkzeug=True)
+    # use_reloader=False prevents two processes starting with the same MQTT client ID
+    socketio.run(app, port=5000, debug=True, use_reloader=False, allow_unsafe_werkzeug=True)

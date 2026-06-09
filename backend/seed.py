@@ -23,7 +23,7 @@ HOTEL_LAYOUT = {
 }
 
 # Breaker labels for each room (reed switches only)
-BREAKER_LABELS = ["B1", "B2", "B3"]
+BREAKER_LABELS = ["B1", "B2", "B3", "B4"]  # B1=Lights, B2=AC, B3=Outlets, B4=Bathroom
 
 # Rooms that should start with a tripped breaker for demo purposes
 DEMO_TRIPS = {
@@ -35,7 +35,7 @@ DEMO_TRIPS = {
 DEFAULT_SETTINGS = {
     "hotel_name":                "FuseGuard Hotel",
     "trip_alert_severity":       "critical",
-    "auto_resolve_on_reset":     "true",
+    "auto_resolve_on_reset":     "false",
     "alert_repeat_minutes":      "0",
     "heartbeat_timeout_seconds": "60",
     "offline_alert_enabled":     "true",

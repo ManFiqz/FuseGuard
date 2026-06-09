@@ -38,21 +38,42 @@ def process_breaker_update(app, room_id, breaker_states: dict):
             if new_status == old_status:
                 continue
 
-            breaker.status = new_status
-            breaker.last_changed_at = datetime.utcnow()
-            changed = True
-
             if new_status == "TRIPPED" and old_status == "ON":
+                breaker.status = new_status
+                breaker.last_changed_at = datetime.utcnow()
+                changed = True
                 _create_alert(room_id, label)
 
             elif new_status == "ON" and old_status == "TRIPPED":
                 resolve_row = Setting.query.filter_by(key="auto_resolve_on_reset").first()
-                if not resolve_row or resolve_row.value.lower() != "false":
+                auto_resolve = not resolve_row or resolve_row.value.lower() != "false"
+
+                if auto_resolve:
+                    breaker.status = new_status
+                    breaker.last_changed_at = datetime.utcnow()
+                    changed = True
                     _auto_resolve(room_id, label)
+                else:
+                    # Manual-resolve mode: keep breaker TRIPPED in DB while an active
+                    # alert exists, so the dashboard reflects the unresolved incident.
+                    active = Alert.query.filter(
+                        Alert.room_id == room_id,
+                        Alert.breaker_label == label,
+                        Alert.status.in_(["open", "acknowledged"]),
+                    ).first()
+                    if not active:
+                        # Alert was already resolved — clear the breaker normally
+                        breaker.status = new_status
+                        breaker.last_changed_at = datetime.utcnow()
+                        changed = True
+
+            else:
+                breaker.status = new_status
+                breaker.last_changed_at = datetime.utcnow()
+                changed = True
 
         if changed:
             db.session.commit()
-            # Push updated room state so the dashboard refreshes instantly
             socketio.emit("breaker_update", room.to_dict())
             logger.info("Room %s updated — emitted breaker_update", room_id)
 

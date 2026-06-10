@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { fetchRoom, fetchAlerts, resolveAlert, fetchReportEvents } from "../api";
 import { useSocket } from "../hooks/useSocket";
+import { useAuth } from "../auth/AuthContext";
 
 const STATUS_COLOR = { Normal: "#22c55e", Tripped: "#ef4444", Warning: "#f59e0b" };
 
@@ -39,6 +40,8 @@ const capitalize = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 export default function RoomDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const readOnly = user?.role === "frontdesk";
   const [room,         setRoom]         = useState(null);
   const [history,      setHistory]      = useState([]);
   const [openAlerts,   setOpenAlerts]   = useState([]);
@@ -126,20 +129,22 @@ export default function RoomDetail() {
           {resolveMsg && (
             <span style={{ fontSize: 13, color: "#22c55e" }}>{resolveMsg}</span>
           )}
-          <button
-            className="btn"
-            style={{
-              background: openAlerts.length > 0 ? "rgba(239,68,68,0.15)" : "rgba(255,255,255,0.05)",
-              color:      openAlerts.length > 0 ? "#ef4444" : "var(--text-3)",
-              border:     "1px solid",
-              borderColor: openAlerts.length > 0 ? "rgba(239,68,68,0.3)" : "transparent",
-              fontSize: 12,
-            }}
-            onClick={handleResolveAll}
-            disabled={resolving || openAlerts.length === 0}
-          >
-            {resolving ? "Resolving…" : `Resolve All${openAlerts.length > 0 ? ` (${openAlerts.length})` : ""}`}
-          </button>
+          {!readOnly && (
+            <button
+              className="btn"
+              style={{
+                background: openAlerts.length > 0 ? "rgba(239,68,68,0.15)" : "rgba(255,255,255,0.05)",
+                color:      openAlerts.length > 0 ? "#ef4444" : "var(--text-3)",
+                border:     "1px solid",
+                borderColor: openAlerts.length > 0 ? "rgba(239,68,68,0.3)" : "transparent",
+                fontSize: 12,
+              }}
+              onClick={handleResolveAll}
+              disabled={resolving || openAlerts.length === 0}
+            >
+              {resolving ? "Resolving…" : `Resolve All${openAlerts.length > 0 ? ` (${openAlerts.length})` : ""}`}
+            </button>
+          )}
         </div>
       </div>
 

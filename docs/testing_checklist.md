@@ -25,7 +25,7 @@ python seed.py
 **Expected output:**
 ```
 Cleared existing data.
-Seed complete — 24 rooms, 72 breakers, 3 open alerts.
+Seed complete — 24 rooms, 144 breakers, 3 open alerts.
 Admin login  email: muhdaimanafiq@gmail.com  password: admin123
 ```
 
@@ -89,8 +89,8 @@ Click **Room List** in the sidebar.
 | # | Action | Expected Result |
 |---|--------|----------------|
 | 4.1 | Page loads | 24 rooms listed, sorted by floor then room number |
-| 4.2 | Rooms 102, 305, 402 | Show a red dot indicator and red B1/B2 pill |
-| 4.3 | All other rooms | Show a green dot indicator with green B1/B2/B3 pills |
+| 4.2 | Rooms 102, 305, 402 | Show a red dot indicator and a red pill for the tripped circuit (pill shows circuit name e.g. "Lights" or label e.g. "B1") |
+| 4.3 | All other rooms | Show a green dot indicator with green circuit pills |
 | 4.4 | Open **Floor** dropdown → select Floor 1 | Only 6 rooms shown (101–106) |
 | 4.5 | Open **Floor** dropdown → select Floor 3 | Only 6 rooms shown (301–306) |
 | 4.6 | Clear the floor filter | All 24 rooms return |
@@ -195,7 +195,7 @@ Click **Settings** in the sidebar.
 | # | Action | Expected Result |
 |---|--------|----------------|
 | 9.1 | Page loads | 6 settings fields pre-filled with current values |
-| 9.2 | System Info panel | Shows: Total Rooms = 24, Total Breakers = 72, current tripped/alert counts |
+| 9.2 | System Info panel | Shows: Total Rooms = 24, Total Breakers = 144, current tripped/alert counts |
 | 9.3 | Change **Hotel Name** to `"My Hotel"`, click **Save** | Success toast/message, value persists after page refresh |
 | 9.4 | Change **Trip Alert Severity** to `Warning`, Save | Now simulate a trip (`/api/dev/simulate`) → new alert shows amber "Warning" not red "Critical" |
 | 9.5 | Change it back to `Critical`, Save | Trips again create critical alerts |
@@ -227,68 +227,90 @@ Click **Staff** in the sidebar.
 
 ---
 
-## PART 11 — Role-Based Access Control
+## PART 11 — Room Management (Manager only)
 
-### 11.1 Create test accounts
+Click **Room Management** in the sidebar.
+
+| # | Action | Expected Result |
+|---|--------|----------------|
+| 11.1 | Page loads | Table listing all 24 rooms with floor number and circuit pills |
+| 11.2 | Circuit pills format | Each pill shows "B1: Lights", "B2: AC", "B3: Outlets" etc. (seeded default names) |
+| 11.3 | Click **Edit** on Room 101 | Modal opens with Room Display Name, Floor, and 6 circuit name inputs pre-filled |
+| 11.4 | Change B1 name to `"Main Lights"`, click **Save Changes** | Modal closes; pill in table updates to "B1: Main Lights" |
+| 11.5 | Navigate to Room List | B1 pill for Room 101 shows "Main Lights" (green or red depending on status) |
+| 11.6 | Click Room 101 to open detail | B1 breaker card shows "Main Lights" as the primary label |
+| 11.7 | Go back to Room Management, edit Room 101, clear B1 name (blank), save | B1 pill falls back to showing "B1" |
+| 11.8 | Log out, log in as Technician | Room Management link not visible in sidebar |
+| 11.9 | Navigate to `/room-management` directly as Technician | Redirected away (access denied) |
+
+---
+
+## PART 12 — Role-Based Access Control
+
+### 12.1 Create test accounts
 In Staff Management, create:
 - Email: `tech@hotel.com` / Password: `password123` / Role: Technician / Floors: [1, 2]
 - Email: `desk@hotel.com` / Password: `password123` / Role: Front Desk
 
-### 11.2 Test Technician access
+### 12.2 Test Technician access
 Log out (click your name in the header → Sign Out). Log in as `tech@hotel.com`.
 
 | # | Check | Expected |
 |---|-------|----------|
-| 11.3 | Sidebar | Settings and Staff links are **not visible** |
-| 11.4 | Room List | Only Floor 1 and 2 rooms shown (Floors 3 and 4 not visible) |
-| 11.5 | Alert Center | Only alerts from Floor 1/2 rooms shown |
-| 11.6 | Navigate to `/settings` manually | Redirected or access denied |
-| 11.7 | Navigate to `/staff` manually | Redirected or access denied |
+| 12.3 | Sidebar | Settings, Staff, and Room Management links are **not visible** |
+| 12.4 | Room List | All rooms visible (no floor restriction at this time) |
+| 12.5 | Alert Center | All alerts visible; Acknowledge and Resolve buttons present |
+| 12.6 | Navigate to `/settings` manually | Redirected or access denied |
+| 12.7 | Navigate to `/staff` manually | Redirected or access denied |
+| 12.8 | Navigate to `/room-management` manually | Redirected or access denied |
 
-### 11.3 Test Front Desk access
+### 12.3 Test Front Desk access
 Log out. Log in as `desk@hotel.com`.
 
 | # | Check | Expected |
 |---|-------|----------|
-| 11.8 | Room List | All rooms visible (view only) |
-| 11.9 | Alert Center | All alerts visible; Acknowledge/Resolve buttons **not present** |
-| 11.10 | Navigate to `/settings` | Redirected or access denied |
+| 12.9  | Sidebar | Settings, Staff, and Room Management links are **not visible** |
+| 12.10 | Room List | All rooms visible (view only) |
+| 12.11 | Alert Center | All alerts visible; Acknowledge/Resolve buttons and Acknowledge All **not present** |
+| 12.12 | Open any room detail | **Resolve All** button is **not present** in Room Detail header |
+| 12.13 | Navigate to `/settings` manually | Redirected or access denied |
+| 12.14 | Navigate to `/room-management` manually | Redirected or access denied |
 
 ---
 
-## PART 12 — 404 Page
+## PART 13 — 404 Page
 
 | # | Action | Expected |
 |---|--------|----------|
-| 12.1 | Navigate to `http://localhost:5173/unknown-page` | 404 page appears with "Page not found" and "Back to Dashboard" button |
-| 12.2 | Click **Back to Dashboard** | Returns to Dashboard |
+| 13.1 | Navigate to `http://localhost:5173/unknown-page` | 404 page appears with "Page not found" and "Back to Dashboard" button |
+| 13.2 | Click **Back to Dashboard** | Returns to Dashboard |
 
 ---
 
-## PART 13 — Heartbeat / Pi Offline Detection
+## PART 14 — Heartbeat / ESP32 Offline Detection
 
-*(Only testable if MQTT is connected. Skip if no broker configured.)*
+*(Only testable with MQTT connected. Skip if no broker configured.)*
 
 | # | Action | Expected |
 |---|--------|----------|
-| 13.1 | In Settings, set **Heartbeat Timeout** to `15` seconds, Save | |
-| 13.2 | Send a heartbeat via MQTT to `fuseguard/rooms/101/heartbeat` | Backend logs: heartbeat received for room 101 |
-| 13.3 | Wait 45 seconds without sending another heartbeat | Alert Center shows a **Warning** "Room Node Offline" alert for Room 101 |
-| 13.4 | Send another heartbeat | Offline alert auto-resolves within 30 seconds |
-| 13.5 | Reset Heartbeat Timeout back to `60` | |
+| 14.1 | In Settings, set **Heartbeat Timeout** to `15` seconds, Save | |
+| 14.2 | Send a heartbeat via MQTT to `fuseguard/rooms/101/heartbeat` | Backend logs: heartbeat received for room 101 |
+| 14.3 | Wait 45 seconds without sending another heartbeat | Alert Center shows a **Warning** "Room Node Offline" alert for Room 101 |
+| 14.4 | Send another heartbeat | Offline alert auto-resolves within 30 seconds |
+| 14.5 | Reset Heartbeat Timeout back to `60` | |
 
 ---
 
-## PART 14 — Final Smoke Check
+## PART 15 — Final Smoke Check
 
 | # | Action | Expected |
 |---|--------|----------|
-| 14.1 | Log out | Redirects to Login page |
-| 14.2 | Navigate to `http://localhost:5173/` without logging in | Redirects to Login page |
-| 14.3 | Log back in | All data still intact |
-| 14.4 | Refresh any page while logged in | Does not log you out; page reloads correctly |
-| 14.5 | Open DevTools Console (F12) | No red JavaScript errors |
-| 14.6 | Open DevTools Network tab | No 4xx/5xx API errors on a clean page load |
+| 15.1 | Log out | Redirects to Login page |
+| 15.2 | Navigate to `http://localhost:5173/` without logging in | Redirects to Login page |
+| 15.3 | Log back in | All data still intact |
+| 15.4 | Refresh any page while logged in | Does not log you out; page reloads correctly |
+| 15.5 | Open DevTools Console (F12) | No red JavaScript errors |
+| 15.6 | Open DevTools Network tab | No 4xx/5xx API errors on a clean page load |
 
 ---
 

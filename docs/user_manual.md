@@ -14,10 +14,11 @@
 6. [Room List](#6-room-list)
 7. [Room Detail](#7-room-detail)
 8. [Reports](#8-reports)
-9. [Staff Management (Manager Only)](#9-staff-management-manager-only)
-10. [Settings (Manager Only)](#10-settings-manager-only)
-11. [What To Do When an Alert Fires](#11-what-to-do-when-an-alert-fires)
-12. [Common Issues & FAQs](#12-common-issues--faqs)
+9. [Room Management (Manager Only)](#9-room-management-manager-only)
+10. [Staff Management (Manager Only)](#10-staff-management-manager-only)
+11. [Settings (Manager Only)](#11-settings-manager-only)
+12. [What To Do When an Alert Fires](#12-what-to-do-when-an-alert-fires)
+13. [Common Issues & FAQs](#13-common-issues--faqs)
 
 ---
 
@@ -158,13 +159,16 @@ The Room List shows all monitored rooms with their current status.
 
 ### Breaker Pills
 
-Each room row shows small coloured pills for each breaker (B1, B2, B3, B4 …):
-- **Green** = breaker ON (circuit active)
-- **Red** = breaker TRIPPED (circuit off)
+Each room row shows small coloured pills for each circuit. Pills display the circuit's
+friendly name if one has been set (e.g. **Lights**, **AC**, **Outlets**), or the label
+(B1, B2 …) if no name has been assigned yet.
+
+- **Green pill** = breaker ON (circuit active)
+- **Red pill** = breaker TRIPPED (circuit off)
 
 ### Floor Filter
 
-Use the **Floor** dropdown to show only rooms on a specific floor. Technicians automatically see only their assigned floors.
+Use the **Floor** dropdown to show only rooms on a specific floor.
 
 ### Searching
 
@@ -198,7 +202,11 @@ Shows the last 10 alerts for the room, including breaker, severity, status, and 
 
 ### Resolve All
 
-Click **Resolve All (N)** to resolve all open alerts for this room at once. Use this after you have reset all tripped breakers and confirmed power is restored.
+Click **Resolve All (N)** to resolve all open alerts for this room at once. Use this
+after you have reset all tripped breakers and confirmed power is restored.
+
+> This button is only visible to **Manager** and **Technician** accounts. Front Desk
+> staff have view-only access and cannot resolve alerts.
 
 ---
 
@@ -229,9 +237,36 @@ A paginated table of all alert events. You can filter by room and page through t
 
 ---
 
-## 9. Staff Management (Manager Only)
+## 9. Room Management (Manager Only)
 
-**Navigation:** Click **Settings** → **Staff** (or look for Staff in the navigation if enabled).
+**Navigation:** Click **Room Management** in the sidebar.
+
+The Room Management page lets managers configure how rooms and circuits are labelled
+across the dashboard.
+
+### Viewing Rooms
+
+The page shows a table of all monitored rooms with their floor number and current
+circuit labels.
+
+### Editing a Room
+
+1. Click **Edit** on any room row.
+2. A modal opens with the following fields:
+   - **Room Display Name** — the name shown in the Room List and Room Detail headers
+   - **Floor** — the floor number used for filtering
+   - **Circuit Names** — one text field per circuit (B1–B6). Enter a friendly name
+     such as "Lights", "AC", "Bathroom". Leave blank to show the label (B1, B2 …).
+3. Click **Save Changes**.
+
+Changes take effect immediately across the dashboard — the Room List breaker pills and
+Room Detail breaker cards update without a page refresh.
+
+---
+
+## 10. Staff Management (Manager Only)
+
+**Navigation:** Click **Staff** in the sidebar.
 
 ### Adding a New Staff Member
 
@@ -260,7 +295,7 @@ Click **Delete** on any row, then confirm. You cannot delete your own account.
 
 ---
 
-## 10. Settings (Manager Only)
+## 11. Settings (Manager Only)
 
 **Navigation:** Click **Settings** in the navigation bar.
 
@@ -286,7 +321,7 @@ An emergency button to resolve **all** open alerts system-wide. Use with caution
 
 ---
 
-## 11. What To Do When an Alert Fires
+## 12. What To Do When an Alert Fires
 
 ### Breaker Tripped Alert (Critical)
 
@@ -315,7 +350,7 @@ This alert means the Raspberry Pi in that room has stopped sending data.
 
 ---
 
-## 12. Common Issues & FAQs
+## 13. Common Issues & FAQs
 
 **Q: The dashboard shows a room as "Tripped" but the guest says power is fine.**  
 A: The reed switch magnet may have shifted out of position. Visit the room and check the magnet alignment on the MCB lever. If power is truly on but the dashboard shows TRIPPED, the magnet has moved too far from the switch.

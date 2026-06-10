@@ -67,6 +67,8 @@ export default function RoomList() {
   useSocket({
     breaker_update: updatedRoom =>
       setRooms(prev => prev.map(r => r.id === updatedRoom.id ? updatedRoom : r)),
+    new_room: newRoom =>
+      setRooms(prev => prev.some(r => r.id === newRoom.id) ? prev : [...prev, newRoom]),
   });
 
   // Derive available floors from loaded data

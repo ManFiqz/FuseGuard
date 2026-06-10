@@ -11,17 +11,39 @@ from models import CircuitBreaker, Alert, Room, Setting
 logger = logging.getLogger(__name__)
 
 
+def _auto_discover(room_id, breaker_states):
+    """Create room and/or circuits the first time an ESP32 publishes for them."""
+    room = Room.query.get(room_id)
+    if not room:
+        try:
+            floor = int(room_id) // 100
+        except (ValueError, TypeError):
+            floor = 0
+        room = Room(id=room_id, floor=floor)
+        db.session.add(room)
+        db.session.flush()
+        socketio.emit("new_room", room.to_dict())
+        logger.info("Auto-discovered new room %s (floor %s)", room_id, floor)
+
+    for label in breaker_states:
+        if not label.startswith("B"):
+            continue
+        exists = CircuitBreaker.query.filter_by(room_id=room_id, label=label).first()
+        if not exists:
+            db.session.add(CircuitBreaker(room_id=room_id, label=label, status="ON"))
+            logger.info("Auto-discovered circuit %s in room %s", label, room_id)
+
+    db.session.flush()
+    return Room.query.get(room_id)
+
+
 def process_breaker_update(app, room_id, breaker_states: dict):
     """
     breaker_states: {"B1": "ON", "B2": "TRIPPED", ...}
     Runs inside a Flask app context so SQLAlchemy sessions work from any thread.
     """
     with app.app_context():
-        room = Room.query.get(room_id)
-        if not room:
-            logger.warning("Received update for unknown room %s — ignoring", room_id)
-            return
-
+        room = _auto_discover(room_id, breaker_states)
         changed = False
 
         for label, new_status in breaker_states.items():

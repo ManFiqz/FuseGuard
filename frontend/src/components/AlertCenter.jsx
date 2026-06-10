@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { fetchAlerts, acknowledgeAlert, resolveAlert } from "../api";
 import { useSocket } from "../hooks/useSocket";
+import { useAuth } from "../auth/AuthContext";
 
 const SEVERITY_COLOR = { Critical: "#ef4444", Warning: "#f59e0b", Info: "#3b82f6" };
 const STATUS_COLOR   = { open: "#ef4444", acknowledged: "#f59e0b", resolved: "#22c55e" };
@@ -8,7 +9,7 @@ const capitalize = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 
 const STATUS_TABS = ["all", "open", "acknowledged", "resolved"];
 
-function AlertRow({ a, selected, onSelect, onAcknowledge, onResolve }) {
+function AlertRow({ a, selected, onSelect, onAcknowledge, onResolve, readOnly }) {
   const isResolved = a.status === "resolved";
   return (
     <li
@@ -40,7 +41,7 @@ function AlertRow({ a, selected, onSelect, onAcknowledge, onResolve }) {
             {a.status}
           </span>
         </div>
-        {!isResolved && (
+        {!isResolved && !readOnly && (
           <div style={{ display: "flex", gap: 5 }}>
             {a.status === "open" && (
               <button
@@ -66,6 +67,9 @@ function AlertRow({ a, selected, onSelect, onAcknowledge, onResolve }) {
 }
 
 export default function AlertCenter() {
+  const { user } = useAuth();
+  const readOnly = user?.role === "frontdesk";
+
   const [alerts,      setAlerts]      = useState([]);
   const [selected,    setSelected]    = useState(null);
   const [loading,     setLoading]     = useState(true);
@@ -157,7 +161,7 @@ export default function AlertCenter() {
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             {actionError && <span style={{ color: "var(--red)", fontSize: 12 }}>{actionError}</span>}
-            {openCount > 0 && (
+            {openCount > 0 && !readOnly && (
               <button className="btn btn-secondary" style={{ fontSize: 12 }} onClick={handleAcknowledgeAll}>
                 Acknowledge All ({openCount})
               </button>
@@ -234,6 +238,7 @@ export default function AlertCenter() {
                   onSelect={() => setSelected(a)}
                   onAcknowledge={() => handleAcknowledge(a)}
                   onResolve={() => handleResolve(a)}
+                  readOnly={readOnly}
                 />
               ))
             )}
@@ -298,12 +303,12 @@ export default function AlertCenter() {
               </div>
 
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {selected.status === "open" && (
+                {!readOnly && selected.status === "open" && (
                   <button className="btn btn-secondary" style={{ fontSize: 12 }} onClick={() => handleAcknowledge(selected)}>
                     Acknowledge
                   </button>
                 )}
-                {selected.status !== "resolved" && (
+                {!readOnly && selected.status !== "resolved" && (
                   <button
                     className="btn"
                     style={{ fontSize: 12, background: "rgba(34,197,94,0.15)", color: "#4ade80", border: "1px solid rgba(34,197,94,0.3)" }}

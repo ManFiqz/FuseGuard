@@ -48,11 +48,12 @@ export default function LoginPage() {
             required
             autoFocus
             autoComplete="email"
+            style={{ width: "100%", boxSizing: "border-box" }}
           />
 
           <label>Password</label>
           {/* Password field with show/hide toggle */}
-          <div style={{ position: "relative" }}>
+          <div style={{ position: "relative", width: "100%" }}>
             <input
               type={showPwd ? "text" : "password"}
               value={password}
@@ -60,7 +61,7 @@ export default function LoginPage() {
               placeholder="••••••••"
               required
               autoComplete="current-password"
-              style={{ paddingRight: 52 }}
+              style={{ paddingRight: 52, width: "100%", boxSizing: "border-box" }}
             />
             <button
               type="button"

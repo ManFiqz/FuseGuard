@@ -16,8 +16,8 @@
 
 // ── Circuit definitions ───────────────────────────────────────────────────────
 const int NUM_CIRCUITS       = 6;
-const int LED_PINS[]         = { 5,    18,   19,   22,   4,    21   };
-const int BTN_PINS[]         = { 27,   26,   25,   33,   32,   14   };
+const int LED_PINS[]         = { 4,    5,    18,   19,   21,   22   };
+const int BTN_PINS[]         = { 14,   27,   26,   25,   33,   32   };
 const char* BREAKER_LABELS[] = { "B1", "B2", "B3", "B4", "B5", "B6" };
 
 // ── Timing constants ──────────────────────────────────────────────────────────

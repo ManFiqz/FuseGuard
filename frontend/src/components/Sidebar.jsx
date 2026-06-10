@@ -22,6 +22,11 @@ export default function Sidebar() {
           Reports
         </NavLink>
         {isManager && (
+          <NavLink to="/room-management" className={({ isActive }) => (isActive ? "active" : "")}>
+            Room Management
+          </NavLink>
+        )}
+        {isManager && (
           <NavLink to="/settings" className={({ isActive }) => (isActive ? "active" : "")}>
             Settings
           </NavLink>

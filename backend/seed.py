@@ -22,9 +22,16 @@ HOTEL_LAYOUT = {
     4: ["401", "402", "403", "404", "405", "406"],
 }
 
-# Breaker labels for each room (reed switches only)
+# Breaker labels and default human-readable names
 BREAKER_LABELS = ["B1", "B2", "B3", "B4", "B5", "B6"]
-# B1=Lights, B2=AC, B3=Outlets, B4=Bathroom, B5=Kitchen, B6=Spare
+CIRCUIT_NAMES  = {
+    "B1": "Lights",
+    "B2": "AC",
+    "B3": "Outlets",
+    "B4": "Bathroom",
+    "B5": "Kitchen",
+    "B6": "Spare",
+}
 
 # Rooms that should start with a tripped breaker for demo purposes
 DEMO_TRIPS = {
@@ -69,6 +76,7 @@ def seed():
                     breaker = CircuitBreaker(
                         room_id=room_id,
                         label=label,
+                        name=CIRCUIT_NAMES.get(label),
                         status=status,
                         last_changed_at=datetime.utcnow(),
                     )

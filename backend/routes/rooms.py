@@ -1,5 +1,5 @@
 import json
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt, get_jwt_identity
 from extensions import db
 from models import Room, CircuitBreaker, Alert, User
@@ -78,4 +78,30 @@ def room_detail(room_id):
     floors = _technician_floors()
     if floors and room.floor not in floors:
         return jsonify({"error": "Access denied"}), 403
+    return jsonify(room.to_dict())
+
+
+@rooms_bp.route("/api/rooms/<room_id>", methods=["PATCH"])
+@jwt_required()
+def update_room(room_id):
+    if get_jwt().get("role") != "manager":
+        return jsonify({"error": "Manager access required"}), 403
+
+    room = Room.query.get_or_404(room_id)
+    data = request.get_json(silent=True) or {}
+
+    if "name" in data:
+        room.name = data["name"].strip() or None
+    if "floor" in data:
+        try:
+            room.floor = int(data["floor"])
+        except (ValueError, TypeError):
+            return jsonify({"error": "Floor must be a number"}), 400
+
+    for label, name in (data.get("circuits") or {}).items():
+        cb = CircuitBreaker.query.filter_by(room_id=room_id, label=label).first()
+        if cb:
+            cb.name = name.strip() or None
+
+    db.session.commit()
     return jsonify(room.to_dict())

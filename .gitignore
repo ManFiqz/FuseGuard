@@ -19,6 +19,13 @@ raspberry_pi/*.pyc
 # Node
 frontend/node_modules/
 frontend/dist/
+node_modules/
+package-lock.json
+package.json
+
+# Playwright verification artifacts (temp)
+verify_*.png
+verify_*.js
 
 # Docs — reference and template files (not project output)
 docs/PSM report 1.0.pdf

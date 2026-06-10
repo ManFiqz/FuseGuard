@@ -64,8 +64,10 @@ class CircuitBreaker(db.Model):
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     room_id = db.Column(db.String(10), db.ForeignKey("rooms.id"), nullable=False)
-    # Human label shown on dashboard, e.g. "B1", "B2"
+    # Hardware label, e.g. "B1", "B2"
     label = db.Column(db.String(20), nullable=False)
+    # Human-readable name shown on dashboard, e.g. "Lights", "AC"
+    name = db.Column(db.String(100))
     # Reed switch state: ON | TRIPPED | UNKNOWN
     status = db.Column(db.String(10), nullable=False, default="UNKNOWN")
     last_changed_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -73,6 +75,7 @@ class CircuitBreaker(db.Model):
     def to_dict(self):
         return {
             "id": self.label,
+            "name": self.name or self.label,
             "status": self.status,
         }
 

@@ -38,7 +38,7 @@ function BreakerDots({ breakers = [] }) {
             border:     `1px solid ${b.status === "TRIPPED" ? "rgba(239,68,68,0.3)" : "rgba(34,197,94,0.25)"}`,
           }}
         >
-          {b.id}
+          {b.name}
         </span>
       ))}
     </div>

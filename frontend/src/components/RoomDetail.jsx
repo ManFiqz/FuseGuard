@@ -7,6 +7,7 @@ const STATUS_COLOR = { Normal: "#22c55e", Tripped: "#ef4444", Warning: "#f59e0b"
 
 function BreakerCard({ breaker }) {
   const tripped = breaker.status === "TRIPPED";
+  const color = tripped ? "#f87171" : "#4ade80";
   return (
     <div style={{
       width: 110, padding: "14px 10px", borderRadius: 8, textAlign: "center",
@@ -14,17 +15,16 @@ function BreakerCard({ breaker }) {
       border:     `1px solid ${tripped ? "rgba(239,68,68,0.35)" : "rgba(34,197,94,0.25)"}`,
       transition: "all 0.2s",
     }}>
-      <div style={{ fontSize: 18, fontWeight: 700, color: tripped ? "#f87171" : "#4ade80" }}>
-        {breaker.id}
-      </div>
+      <div style={{ fontSize: 15, fontWeight: 700, color }}>{breaker.name}</div>
+      <div style={{ fontSize: 10, color: "var(--text-3)", marginTop: 2 }}>{breaker.id}</div>
       <div style={{
         marginTop: 6, fontSize: 10, fontWeight: 700, letterSpacing: "0.6px",
-        textTransform: "uppercase", color: tripped ? "#f87171" : "#4ade80",
+        textTransform: "uppercase", color,
       }}>
         {tripped ? "Tripped" : "Normal"}
       </div>
       <div style={{
-        marginTop: 8, width: 10, height: 10, borderRadius: "50%", margin: "8px auto 0",
+        width: 10, height: 10, borderRadius: "50%", margin: "8px auto 0",
         background: tripped ? "#ef4444" : "#22c55e",
         boxShadow: `0 0 8px ${tripped ? "#ef4444" : "#22c55e"}`,
       }} />

@@ -38,6 +38,20 @@ def create_app():
         from routes.dev import dev_bp
         app.register_blueprint(dev_bp)
 
+    # Auto-migrate: add name column to circuit_breakers if upgrading from older DB
+    try:
+        from sqlalchemy import text, inspect as sa_inspect
+        with app.app_context():
+            inspector = sa_inspect(db.engine)
+            if "circuit_breakers" in inspector.get_table_names():
+                existing_cols = [c["name"] for c in inspector.get_columns("circuit_breakers")]
+                if "name" not in existing_cols:
+                    with db.engine.connect() as conn:
+                        conn.execute(text("ALTER TABLE circuit_breakers ADD COLUMN name VARCHAR(100)"))
+                        conn.commit()
+    except Exception:
+        pass
+
     return app
 
 

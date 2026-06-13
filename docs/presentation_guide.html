@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FuseGuard — Presentation Guide</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --card2: #21253a;
+    --border: #2d3148;
+    --accent: #4f8ef7;
+    --accent2: #7c3aed;
+    --green: #22c55e;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #8892a4;
+    --code-bg: #0d1117;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; line-height: 1.7; }
+
+  /* Layout */
+  nav { position: fixed; top: 0; left: 0; width: 240px; height: 100vh; background: var(--card); border-right: 1px solid var(--border); overflow-y: auto; padding: 20px 0; z-index: 100; }
+  nav h2 { padding: 0 20px 12px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+  nav a { display: block; padding: 7px 20px; font-size: 0.85rem; color: var(--muted); text-decoration: none; transition: all 0.15s; border-left: 3px solid transparent; }
+  nav a:hover { color: var(--text); background: rgba(79,142,247,0.08); border-left-color: var(--accent); }
+  nav a.active { color: var(--accent); border-left-color: var(--accent); background: rgba(79,142,247,0.12); }
+  nav .section-header { padding: 12px 20px 4px; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--accent2); font-weight: 700; }
+
+  main { margin-left: 240px; padding: 48px 60px; max-width: 1100px; }
+
+  /* Typography */
+  h1 { font-size: 2.4rem; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; }
+  h2 { font-size: 1.6rem; font-weight: 700; color: var(--text); margin: 48px 0 16px; padding-top: 8px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+  h3 { font-size: 1.15rem; font-weight: 600; color: var(--accent); margin: 28px 0 10px; }
+  h4 { font-size: 0.95rem; font-weight: 600; color: var(--text); margin: 16px 0 6px; }
+  p { color: #c8d0dc; margin-bottom: 12px; }
+  ul, ol { padding-left: 22px; color: #c8d0dc; margin-bottom: 12px; }
+  li { margin-bottom: 5px; }
+  strong { color: var(--text); font-weight: 600; }
+
+  /* Cards */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .mini-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; }
+  .mini-card .label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 4px; }
+  .mini-card .value { font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+
+  /* Code */
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; overflow-x: auto; margin: 12px 0 20px; font-size: 0.82rem; line-height: 1.6; }
+  code { font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace; }
+  pre code { color: #a5d6ff; }
+  .inline-code { background: var(--card2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-family: monospace; font-size: 0.85em; color: #f0c27f; }
+
+  /* Badges */
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-right: 6px; }
+  .badge-blue  { background: rgba(79,142,247,0.2); color: var(--accent); border: 1px solid rgba(79,142,247,0.4); }
+  .badge-green { background: rgba(34,197,94,0.2);  color: var(--green);  border: 1px solid rgba(34,197,94,0.4); }
+  .badge-red   { background: rgba(239,68,68,0.2);   color: var(--red);    border: 1px solid rgba(239,68,68,0.4); }
+  .badge-yellow{ background: rgba(245,158,11,0.2);  color: var(--yellow); border: 1px solid rgba(245,158,11,0.4); }
+  .badge-purple{ background: rgba(124,58,237,0.2);  color: #a78bfa;       border: 1px solid rgba(124,58,237,0.4); }
+
+  /* Flow diagram */
+  .flow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
+  .flow-box { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; font-size: 0.85rem; font-weight: 600; text-align: center; }
+  .flow-box.hw  { border-color: var(--green);  color: var(--green);  background: rgba(34,197,94,0.08); }
+  .flow-box.esp { border-color: var(--yellow); color: var(--yellow); background: rgba(245,158,11,0.08); }
+  .flow-box.mq  { border-color: #f97316;       color: #f97316;       background: rgba(249,115,22,0.08); }
+  .flow-box.be  { border-color: var(--accent);  color: var(--accent);  background: rgba(79,142,247,0.08); }
+  .flow-box.fe  { border-color: #a78bfa;        color: #a78bfa;        background: rgba(167,139,250,0.08); }
+  .arrow { color: var(--muted); font-size: 1.2rem; }
+
+  /* File tree */
+  .tree { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; font-family: monospace; font-size: 0.82rem; line-height: 1.9; }
+  .tree .dir  { color: #79c0ff; font-weight: 600; }
+  .tree .file { color: #a5d6ff; }
+  .tree .note { color: var(--muted); font-size: 0.78rem; margin-left: 8px; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 0.87rem; }
+  th { background: var(--card2); color: var(--accent); font-weight: 600; padding: 10px 14px; text-align: left; border-bottom: 2px solid var(--border); }
+  td { padding: 9px 14px; border-bottom: 1px solid var(--border); color: #c8d0dc; vertical-align: top; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* Alert */
+  .tip { background: rgba(79,142,247,0.08); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 12px 18px; margin: 16px 0; font-size: 0.88rem; }
+  .warn { background: rgba(245,158,11,0.08); border-left: 4px solid var(--yellow); border-radius: 0 8px 8px 0; padding: 12px 18px; margin: 16px 0; font-size: 0.88rem; }
+
+  /* Hero */
+  .hero { background: linear-gradient(135deg, rgba(79,142,247,0.12), rgba(124,58,237,0.12)); border: 1px solid var(--border); border-radius: 16px; padding: 36px; margin-bottom: 40px; }
+  .hero p { color: #a8b3c7; font-size: 1.05rem; max-width: 600px; margin: 12px 0 0; }
+  .hero .tags { margin-top: 20px; }
+
+  /* Section anchor offset */
+  section { scroll-margin-top: 20px; }
+
+  @media (max-width: 900px) {
+    nav { display: none; }
+    main { margin-left: 0; padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar ── -->
+<nav>
+  <h2>FuseGuard Guide</h2>
+  <a href="#overview">System Overview</a>
+  <a href="#how-it-works">How It Works</a>
+  <a href="#architecture">Architecture</a>
+  <a href="#data-flow">Data Flow</a>
+
+  <div class="section-header">Hardware</div>
+  <a href="#esp32">ESP32 Firmware</a>
+  <a href="#pins">GPIO Pin Mapping</a>
+  <a href="#wifi-setup">Wi-Fi Setup</a>
+
+  <div class="section-header">Backend</div>
+  <a href="#backend-overview">Backend Overview</a>
+  <a href="#models">Database Models</a>
+  <a href="#alert-engine">Alert Engine</a>
+  <a href="#mqtt-listener">MQTT Listener</a>
+  <a href="#api-routes">API Routes</a>
+
+  <div class="section-header">Frontend</div>
+  <a href="#frontend-overview">Frontend Overview</a>
+  <a href="#components">Components</a>
+  <a href="#realtime">Real-Time Updates</a>
+  <a href="#roles">Role-Based Access</a>
+
+  <div class="section-header">Files</div>
+  <a href="#file-structure">Full File Map</a>
+  <a href="#key-files">Key Files Quick Ref</a>
+
+  <div class="section-header">Other</div>
+  <a href="#testing">Testing</a>
+  <a href="#startup">How to Start</a>
+  <a href="#talking-points">Talking Points</a>
+</nav>
+
+<!-- ── Main content ── -->
+<main>
+
+<!-- Hero -->
+<div class="hero">
+  <h1>FuseGuard</h1>
+  <p>IoT-Based Smart Hotel Room Fuse Box Monitoring System — real-time detection of circuit breaker trips with alerts, dashboard, and role-based access for hotel staff.</p>
+  <div class="tags">
+    <span class="badge badge-yellow">ESP32</span>
+    <span class="badge badge-blue">Flask</span>
+    <span class="badge badge-purple">React</span>
+    <span class="badge badge-green">MQTT</span>
+    <span class="badge badge-red">Socket.IO</span>
+    <span class="badge badge-yellow">SQLite</span>
+  </div>
+</div>
+
+<!-- ── Overview ── -->
+<section id="overview">
+<h2>System Overview</h2>
+<p>FuseGuard monitors the fuse box (distribution board) of each hotel room. When a circuit breaker trips — cutting power to the AC, lights, TV, or other equipment — the system detects it in under 5 seconds and notifies the maintenance team on a live web dashboard.</p>
+
+<div class="card-grid">
+  <div class="mini-card"><div class="label">Hardware</div><div class="value">ESP32 Dev Board</div></div>
+  <div class="mini-card"><div class="label">Sensing</div><div class="value">Reed Switches / Pushbuttons</div></div>
+  <div class="mini-card"><div class="label">Communication</div><div class="value">MQTT over Wi-Fi</div></div>
+  <div class="mini-card"><div class="label">Backend</div><div class="value">Python Flask</div></div>
+  <div class="mini-card"><div class="label">Frontend</div><div class="value">React 19 + Vite</div></div>
+  <div class="mini-card"><div class="label">Database</div><div class="value">SQLite (dev)</div></div>
+  <div class="mini-card"><div class="label">Real-Time</div><div class="value">Socket.IO WebSocket</div></div>
+  <div class="mini-card"><div class="label">Circuits per Room</div><div class="value">6 (B1–B6)</div></div>
+</div>
+
+<h3>The Problem It Solves</h3>
+<ul>
+  <li>Hotel maintenance must physically walk to rooms to find tripped breakers — slow and inefficient.</li>
+  <li>Guests complain about AC or lights failing, causing negative reviews.</li>
+  <li>Night shifts have fewer staff — manual inspection is impractical.</li>
+  <li>No historical data means no predictive maintenance.</li>
+</ul>
+
+<h3>What FuseGuard Does</h3>
+<ul>
+  <li>Detects a tripped breaker within 2–5 seconds, automatically.</li>
+  <li>Creates a timestamped alert and pushes it live to all logged-in staff dashboards.</li>
+  <li>Shows floor-by-floor room status with colour-coded indicators.</li>
+  <li>Tracks alert history for reports and predictive maintenance insights.</li>
+  <li>Supports three staff roles: Manager, Technician, Front Desk.</li>
+</ul>
+</section>
+
+<!-- ── How It Works ── -->
+<section id="how-it-works">
+<h2>How It Works</h2>
+
+<div class="flow">
+  <div class="flow-box hw">MCB Trips<br><small style="font-weight:400;color:inherit;opacity:.8">reed switch opens</small></div>
+  <span class="arrow">→</span>
+  <div class="flow-box esp">ESP32<br><small style="font-weight:400;color:inherit;opacity:.8">reads GPIO LOW</small></div>
+  <span class="arrow">→</span>
+  <div class="flow-box mq">Mosquitto<br><small style="font-weight:400;color:inherit;opacity:.8">MQTT broker</small></div>
+  <span class="arrow">→</span>
+  <div class="flow-box be">Flask Backend<br><small style="font-weight:400;color:inherit;opacity:.8">alert engine</small></div>
+  <span class="arrow">→</span>
+  <div class="flow-box fe">Dashboard<br><small style="font-weight:400;color:inherit;opacity:.8">live update via Socket.IO</small></div>
+</div>
+
+<h3>Step-by-step</h3>
+<ol>
+  <li><strong>MCB trips</strong> — the lever moves, the reed switch opens (normally closed), the GPIO reads LOW.</li>
+  <li><strong>ESP32 debounces</strong> the input (50 ms) and publishes a JSON payload to MQTT topic <span class="inline-code">fuseguard/rooms/101/breakers</span>.</li>
+  <li><strong>Mosquitto broker</strong> (running on the same PC as the backend) receives the message and routes it to the subscriber.</li>
+  <li><strong>Flask backend's MQTT listener</strong> parses the message, identifies the changed breaker, and calls the alert engine.</li>
+  <li><strong>Alert engine</strong> writes an Alert row to SQLite and emits a <span class="inline-code">new_alert</span> Socket.IO event.</li>
+  <li><strong>React dashboard</strong> receives the Socket.IO event and updates the UI in real time — no page reload needed.</li>
+</ol>
+
+<h3>Heartbeat Monitoring</h3>
+<p>The ESP32 also sends a heartbeat message every 30 seconds to <span class="inline-code">fuseguard/rooms/{id}/heartbeat</span>. If the backend does not receive a heartbeat for 60 seconds, it automatically creates a <strong>"Room Node Offline"</strong> warning alert. When the ESP32 reconnects, the alert is auto-resolved.</p>
+</section>
+
+<!-- ── Architecture ── -->
+<section id="architecture">
+<h2>Architecture</h2>
+
+<div class="card">
+<pre><code>┌─────────────────────────────────────┐
+│         Hotel Room Fuse Box         │
+│  MCB B1  MCB B2  MCB B3  MCB B4 … │
+│   │        │       │       │        │
+│ Reed SW  Reed SW  Reed SW  Reed SW  │
+└───┼────────┼───────┼───────┼────────┘
+    │        │       │       │
+    └────────┴───────┴───────┘
+                    │  GPIO INPUT_PULLUP
+         ┌──────────┴────────────┐
+         │     ESP32 Dev Board   │  ← runs Arduino C++
+         │  6 GPIO inputs        │
+         │  6 LED outputs        │
+         │  Wi-Fi (hotel LAN)    │
+         └──────────┬────────────┘
+                    │  MQTT  (port 1883)
+         ┌──────────┴────────────┐
+         │  Mosquitto MQTT Broker│  ← runs on same PC as backend
+         └──────────┬────────────┘
+                    │  paho-mqtt  (Python thread)
+         ┌──────────┴────────────┐
+         │   Flask Backend       │  ← Python 3, port 5000
+         │  ├ MQTT Listener      │
+         │  ├ Alert Engine       │
+         │  ├ REST API           │
+         │  ├ Socket.IO server   │
+         │  └ SQLAlchemy/SQLite  │
+         └──────────┬────────────┘
+                    │  HTTP + WebSocket
+         ┌──────────┴────────────┐
+         │  React Frontend       │  ← Vite SPA, served from Flask
+         │  (browser)            │
+         └───────────────────────┘</code></pre>
+</div>
+</section>
+
+<!-- ── Data Flow ── -->
+<section id="data-flow">
+<h2>Data Flow</h2>
+
+<h3>MQTT Payload (ESP32 → Broker)</h3>
+<pre><code>Topic:   fuseguard/rooms/101/breakers
+Payload: {"B1":"ON","B2":"TRIPPED","B3":"ON","B4":"ON","B5":"ON","B6":"ON","ts":45231}
+
+Topic:   fuseguard/rooms/101/heartbeat
+Payload: {"pi_id":"esp32-101","uptime_s":3600,"ts":45231}</code></pre>
+
+<h3>Socket.IO Events (Backend → Browser)</h3>
+<table>
+<tr><th>Event</th><th>When</th><th>Payload</th></tr>
+<tr><td><span class="inline-code">new_alert</span></td><td>Breaker trips</td><td>Alert object (id, room, severity, title, status, time)</td></tr>
+<tr><td><span class="inline-code">alert_resolved</span></td><td>Breaker resets</td><td><span class="inline-code">{"id":"AL-0042"}</span></td></tr>
+<tr><td><span class="inline-code">breaker_update</span></td><td>Any state change</td><td>Full room object with all breaker statuses</td></tr>
+<tr><td><span class="inline-code">new_room</span></td><td>New ESP32 seen</td><td>Room object (auto-discovery)</td></tr>
+</table>
+</section>
+
+<!-- ═══════════ HARDWARE ═══════════ -->
+<section id="esp32">
+<h2>ESP32 Firmware</h2>
+<p><strong>File:</strong> <span class="inline-code">esp32/fuseguard_room_node/fuseguard_room_node.ino</span></p>
+<p>Written in Arduino C++. The same binary can be flashed on every room node — no hardcoded room ID or broker IP. Both are configured at runtime through the captive portal.</p>
+
+<h3>Key Libraries</h3>
+<table>
+<tr><th>Library</th><th>Purpose</th></tr>
+<tr><td>WiFiManager</td><td>Creates a Wi-Fi setup portal on first boot so you can enter SSID/password without recompiling</td></tr>
+<tr><td>PubSubClient</td><td>MQTT client — connects to Mosquitto and publishes breaker/heartbeat messages</td></tr>
+<tr><td>ArduinoJson</td><td>Builds and parses JSON payloads</td></tr>
+<tr><td>Preferences</td><td>Saves broker IP and room ID to ESP32 flash so settings survive reboots</td></tr>
+</table>
+
+<h3>Main Loop Logic</h3>
+<pre><code>void loop() {
+  checkConfigButton();   // Watch for 3-second BOOT hold
+
+  // Reconnect MQTT if dropped
+  if (WiFi.connected && !mqtt.connected) {
+    connectMQTT();
+    publishBreakers();   // Re-sync DB state on reconnect
+  }
+  mqtt.loop();           // Process incoming MQTT (keep-alive)
+
+  // Debounce each button (50 ms stable window)
+  for each circuit {
+    if (reading changed) record changeTime
+    if (stable for 50ms and different from stableState) {
+      stableState = reading
+      publishBreakers()    // Send update only on real change
+    }
+  }
+
+  if (30s elapsed) publishHeartbeat();
+}</code></pre>
+
+<h3>BOOT Button — Portal Trigger</h3>
+<p>Holding GPIO 0 (BOOT button) for 3 seconds re-opens the WiFiManager captive portal so you can change broker IP or room ID without reflashing. A 50 ms debounce prevents noise glitches from cancelling the hold timer.</p>
+</section>
+
+<!-- ── Pins ── -->
+<section id="pins">
+<h2>GPIO Pin Mapping</h2>
+
+<table>
+<tr><th>Circuit</th><th>Label</th><th>Default Name</th><th>LED GPIO</th><th>Button GPIO</th></tr>
+<tr><td>1</td><td>B1</td><td>Lights</td><td>GPIO 4</td><td>GPIO 14</td></tr>
+<tr><td>2</td><td>B2</td><td>AC</td><td>GPIO 5</td><td>GPIO 27</td></tr>
+<tr><td>3</td><td>B3</td><td>Outlets</td><td>GPIO 18</td><td>GPIO 26</td></tr>
+<tr><td>4</td><td>B4</td><td>Bathroom</td><td>GPIO 19</td><td>GPIO 25</td></tr>
+<tr><td>5</td><td>B5</td><td>Kitchen</td><td>GPIO 21</td><td>GPIO 32</td></tr>
+<tr><td>6</td><td>B6</td><td>Spare</td><td>GPIO 22</td><td>GPIO 13</td></tr>
+</table>
+
+<div class="warn">
+  <strong>Why not GPIO 34/35/36/39?</strong> These pins on the ESP32 are INPUT-ONLY — they have no internal pull-up resistor and cannot drive output. GPIO 32 and 13 are general-purpose digital I/O with INPUT_PULLUP support.
+</div>
+
+<h3>Sensing Logic</h3>
+<table>
+<tr><th>Physical State</th><th>GPIO Level</th><th>System Reports</th></tr>
+<tr><td>MCB ON (button not pressed)</td><td>HIGH — internal pull-up active</td><td><span class="badge badge-green">ON</span></td></tr>
+<tr><td>MCB TRIPPED (button pressed / reed opens)</td><td>LOW — shorted to GND</td><td><span class="badge badge-red">TRIPPED</span></td></tr>
+</table>
+</section>
+
+<!-- ── Wi-Fi Setup ── -->
+<section id="wifi-setup">
+<h2>Wi-Fi & First-Time Setup</h2>
+
+<h3>Steps to deploy on a new network</h3>
+<ol>
+  <li>Find your PC's local IP: open CMD → type <span class="inline-code">ipconfig</span> → look for IPv4 address (e.g. <span class="inline-code">192.168.1.100</span>).</li>
+  <li>Update <span class="inline-code">backend/.env</span>: set <span class="inline-code">MQTT_BROKER_HOST=&lt;your-IP&gt;</span>.</li>
+  <li>Flash the ESP32 once with <span class="inline-code">.\upload.ps1</span> (only needed when firmware changes, not every presentation).</li>
+  <li>On ESP32 first boot, it creates a Wi-Fi network called <strong>FuseGuard-Setup</strong>.</li>
+  <li>Connect your phone/laptop to <strong>FuseGuard-Setup</strong> and open <span class="inline-code">192.168.4.1</span>.</li>
+  <li>Enter: Wi-Fi SSID, Wi-Fi Password, MQTT Broker IP (your PC's IP), Room ID (e.g. <span class="inline-code">101</span>).</li>
+  <li>Submit — ESP32 saves to flash and reboots. Done.</li>
+</ol>
+
+<div class="tip">
+  <strong>Re-open the portal any time</strong> without reflashing: hold the BOOT button (GPIO 0) for 3 seconds. All 6 LEDs will flash 3 times as confirmation, then the portal opens.
+</div>
+
+<h3>upload.ps1</h3>
+<p>File: <span class="inline-code">esp32/upload.ps1</span> — PowerShell script that runs the Arduino CLI to compile and flash <span class="inline-code">fuseguard_room_node.ino</span> to the ESP32. You only need to re-run this when you change the firmware code. Settings (Wi-Fi, broker IP, room ID) are stored in ESP32 flash and survive reflashing only if the <span class="inline-code">Preferences</span> namespace is preserved.</p>
+</section>
+
+<!-- ═══════════ BACKEND ═══════════ -->
+<section id="backend-overview">
+<h2>Backend Overview</h2>
+<p><strong>Location:</strong> <span class="inline-code">backend/</span> — Python 3, Flask framework</p>
+
+<h3>Entry Point: app.py</h3>
+<p>Creates the Flask app, registers all route blueprints, initialises extensions (SQLAlchemy, JWT, Socket.IO, CORS), starts the MQTT listener thread and heartbeat checker on launch.</p>
+
+<h3>Extensions (extensions.py)</h3>
+<table>
+<tr><th>Extension</th><th>Purpose</th></tr>
+<tr><td>Flask-SQLAlchemy</td><td>ORM — maps Python classes to database tables</td></tr>
+<tr><td>Flask-Migrate</td><td>Database schema migrations (Alembic)</td></tr>
+<tr><td>Flask-JWT-Extended</td><td>JWT token authentication (login, refresh, role claims)</td></tr>
+<tr><td>Flask-SocketIO</td><td>WebSocket server for real-time browser updates</td></tr>
+<tr><td>Flask-CORS</td><td>Allows the React dev server (different port) to call the API</td></tr>
+</table>
+
+<h3>Configuration (config.py / backend/.env)</h3>
+<pre><code># backend/.env
+FLASK_ENV=development
+SECRET_KEY=your-secret-key
+JWT_SECRET_KEY=your-jwt-secret
+MQTT_BROKER_HOST=10.152.46.148    # ← your PC's local IP
+MQTT_BROKER_PORT=1883</code></pre>
+</section>
+
+<!-- ── Models ── -->
+<section id="models">
+<h2>Database Models</h2>
+<p><strong>File:</strong> <span class="inline-code">backend/models.py</span> — SQLite database with 5 tables.</p>
+
+<table>
+<tr><th>Model / Table</th><th>Columns</th><th>Purpose</th></tr>
+<tr>
+  <td><strong>Room</strong><br><span class="inline-code">rooms</span></td>
+  <td>id (string), floor, name, created_at</td>
+  <td>One row per hotel room. <span class="inline-code">id</span> is the room number as a string, e.g. "101".</td>
+</tr>
+<tr>
+  <td><strong>CircuitBreaker</strong><br><span class="inline-code">circuit_breakers</span></td>
+  <td>id, room_id (FK), label, name, status, last_changed_at</td>
+  <td>One row per circuit per room (B1–B6). <span class="inline-code">status</span> is ON / TRIPPED / UNKNOWN.</td>
+</tr>
+<tr>
+  <td><strong>Alert</strong><br><span class="inline-code">alerts</span></td>
+  <td>id, room_id, breaker_label, severity, title, summary, status, created_at, acknowledged_at, resolved_at</td>
+  <td>Every trip event creates one alert. Status lifecycle: open → acknowledged → resolved.</td>
+</tr>
+<tr>
+  <td><strong>User</strong><br><span class="inline-code">users</span></td>
+  <td>id, name, email, password_hash, role, floor_assignments</td>
+  <td>Staff accounts. Roles: manager / technician / frontdesk.</td>
+</tr>
+<tr>
+  <td><strong>Setting</strong><br><span class="inline-code">settings</span></td>
+  <td>key (PK), value, updated_at</td>
+  <td>Key-value store for system config: alert severity, auto-resolve behaviour, heartbeat timeout.</td>
+</tr>
+</table>
+
+<h3>Relationships</h3>
+<pre><code>Room ──< CircuitBreaker   (one room → many breakers)
+Room ──< Alert            (one room → many alerts)
+Alert.status: open | acknowledged | resolved</code></pre>
+
+<h3>Auto-Discovery</h3>
+<p>When the ESP32 sends its first MQTT message for a room that doesn't exist yet, the backend automatically creates the Room and CircuitBreaker rows — no manual database setup needed for each new room.</p>
+</section>
+
+<!-- ── Alert Engine ── -->
+<section id="alert-engine">
+<h2>Alert Engine</h2>
+<p><strong>File:</strong> <span class="inline-code">backend/services/alert_engine.py</span> — the brain of the system.</p>
+
+<h3>process_breaker_update(app, room_id, breaker_states)</h3>
+<ol>
+  <li><strong>Auto-discover</strong> — create Room and CircuitBreaker rows if they don't exist yet.</li>
+  <li><strong>Compare states</strong> — for each breaker, check if status changed (ON→TRIPPED or TRIPPED→ON).</li>
+  <li><strong>ON → TRIPPED</strong>: write to DB, call <span class="inline-code">_create_alert()</span>, emit <span class="inline-code">new_alert</span> via Socket.IO.</li>
+  <li><strong>TRIPPED → ON</strong>: if auto-resolve is enabled, resolve open alert and emit <span class="inline-code">alert_resolved</span>.</li>
+  <li><strong>Commit and emit</strong> <span class="inline-code">breaker_update</span> with the full room state.</li>
+</ol>
+
+<h3>Offline Detection</h3>
+<p><span class="inline-code">process_room_offline()</span> — creates a "Room Node Offline" warning if heartbeats stop for &gt;60s.<br>
+<span class="inline-code">process_room_online()</span> — auto-resolves the offline alert when heartbeats resume.</p>
+</section>
+
+<!-- ── MQTT Listener ── -->
+<section id="mqtt-listener">
+<h2>MQTT Listener</h2>
+<p><strong>File:</strong> <span class="inline-code">backend/services/mqtt_listener.py</span></p>
+<p>Runs in a background daemon thread. Uses the <span class="inline-code">paho-mqtt</span> Python library to subscribe to two wildcard topics:</p>
+<pre><code>fuseguard/rooms/+/breakers    ← circuit breaker states
+fuseguard/rooms/+/heartbeat   ← alive signals</code></pre>
+
+<p>When a message arrives, it extracts the room ID from the topic path, parses the JSON payload, and calls the alert engine. A second thread (<span class="inline-code">_heartbeat_check_loop</span>) wakes every 30 seconds to check for rooms that haven't sent a heartbeat within the timeout window.</p>
+</section>
+
+<!-- ── API Routes ── -->
+<section id="api-routes">
+<h2>API Routes</h2>
+
+<table>
+<tr><th>File</th><th>Prefix</th><th>Key Endpoints</th></tr>
+<tr>
+  <td><span class="inline-code">routes/auth.py</span></td>
+  <td><span class="inline-code">/api/auth</span></td>
+  <td>POST /login, POST /refresh, GET /me</td>
+</tr>
+<tr>
+  <td><span class="inline-code">routes/rooms.py</span></td>
+  <td><span class="inline-code">/api/rooms</span></td>
+  <td>GET / (all rooms), GET /:id, PATCH /:id (name/floor/circuits), GET /summary</td>
+</tr>
+<tr>
+  <td><span class="inline-code">routes/alerts.py</span></td>
+  <td><span class="inline-code">/api/alerts</span></td>
+  <td>GET /?status=open, PATCH /:id/acknowledge, PATCH /:id/resolve</td>
+</tr>
+<tr>
+  <td><span class="inline-code">routes/staff.py</span></td>
+  <td><span class="inline-code">/api/staff</span></td>
+  <td>GET /, POST / (create), PATCH /:id, DELETE /:id — manager only</td>
+</tr>
+<tr>
+  <td><span class="inline-code">routes/settings.py</span></td>
+  <td><span class="inline-code">/api/settings</span></td>
+  <td>GET /, PATCH / (bulk update), POST /resolve-all, GET /system-info</td>
+</tr>
+<tr>
+  <td><span class="inline-code">routes/reports.py</span></td>
+  <td><span class="inline-code">/api/reports</span></td>
+  <td>GET /events (paginated), GET /top-rooms, GET /top-breakers, GET /export?format=pdf|xlsx</td>
+</tr>
+<tr>
+  <td><span class="inline-code">routes/dev.py</span></td>
+  <td><span class="inline-code">/api/dev</span></td>
+  <td>POST /simulate — trigger a fake trip without hardware (debug only)</td>
+</tr>
+</table>
+
+<h3>Authentication Flow</h3>
+<ol>
+  <li>POST <span class="inline-code">/api/auth/login</span> with email + password → returns JWT access token + refresh token.</li>
+  <li>Frontend stores both tokens in <span class="inline-code">localStorage</span>.</li>
+  <li>Every API request includes <span class="inline-code">Authorization: Bearer &lt;access_token&gt;</span>.</li>
+  <li>When the access token expires, the frontend auto-refreshes it using the refresh token (transparent to the user).</li>
+</ol>
+</section>
+
+<!-- ═══════════ FRONTEND ═══════════ -->
+<section id="frontend-overview">
+<h2>Frontend Overview</h2>
+<p><strong>Location:</strong> <span class="inline-code">frontend/src/</span> — React 19 single-page application, built with Vite.</p>
+<p>The frontend is served as static files from the Flask backend (the <span class="inline-code">frontend/dist/</span> build output). In development, it runs separately on port 5173 and proxies API calls to Flask on port 5000.</p>
+
+<h3>Technology Choices</h3>
+<table>
+<tr><th>Technology</th><th>Why</th></tr>
+<tr><td>React 19</td><td>Component-based UI — each page/widget is a reusable component</td></tr>
+<tr><td>Vite</td><td>Fast dev server and optimised production build</td></tr>
+<tr><td>Socket.IO client</td><td>Real-time connection to backend — no polling required</td></tr>
+<tr><td>Axios</td><td>HTTP client with automatic JWT token injection and refresh handling</td></tr>
+<tr><td>React Router</td><td>Client-side navigation between Dashboard, Alerts, Reports, etc.</td></tr>
+</table>
+</section>
+
+<!-- ── Components ── -->
+<section id="components">
+<h2>Frontend Components</h2>
+
+<table>
+<tr><th>File</th><th>Page / Purpose</th></tr>
+<tr><td><span class="inline-code">App.jsx</span></td><td>Root component — sets up router, auth context, main layout with sidebar</td></tr>
+<tr><td><span class="inline-code">auth/LoginPage.jsx</span></td><td>Login form — calls /api/auth/login, stores tokens, redirects by role</td></tr>
+<tr><td><span class="inline-code">auth/AuthContext.jsx</span></td><td>React context — provides current user and role to all components</td></tr>
+<tr><td><span class="inline-code">auth/PrivateRoute.jsx</span></td><td>Wraps protected routes — redirects unauthenticated users to login</td></tr>
+<tr><td><span class="inline-code">components/Dashboard.jsx</span></td><td>Home page — summary cards (total rooms, active alerts, tripped circuits)</td></tr>
+<tr><td><span class="inline-code">components/FloorGrid.jsx</span></td><td>Floor-by-floor room grid with colour-coded status (green = normal, red = tripped)</td></tr>
+<tr><td><span class="inline-code">components/RoomList.jsx</span></td><td>List of all rooms with live breaker status, search/filter</td></tr>
+<tr><td><span class="inline-code">components/RoomDetail.jsx</span></td><td>Individual room view — each circuit shown with status + acknowledge/resolve buttons</td></tr>
+<tr><td><span class="inline-code">components/RoomManagement.jsx</span></td><td>Manager-only page to edit room name, floor, and circuit names</td></tr>
+<tr><td><span class="inline-code">components/AlertCenter.jsx</span></td><td>Alert list with filters (open/acknowledged/resolved), acknowledge and resolve actions</td></tr>
+<tr><td><span class="inline-code">components/Reports.jsx</span></td><td>Paginated event history, top-tripped rooms/breakers, export to PDF/Excel</td></tr>
+<tr><td><span class="inline-code">components/ReportsChart.jsx</span></td><td>Bar charts for trip frequency visualisation</td></tr>
+<tr><td><span class="inline-code">components/Staff.jsx</span></td><td>Manager-only staff management — add/edit/delete users, assign floors</td></tr>
+<tr><td><span class="inline-code">components/Settings.jsx</span></td><td>System settings — alert severity, auto-resolve, heartbeat timeout, resolve-all</td></tr>
+<tr><td><span class="inline-code">components/Header.jsx</span></td><td>Top bar with user info and logout button</td></tr>
+<tr><td><span class="inline-code">components/Sidebar.jsx</span></td><td>Navigation sidebar with role-based menu items</td></tr>
+</table>
+</section>
+
+<!-- ── Real-time ── -->
+<section id="realtime">
+<h2>Real-Time Updates</h2>
+<p><strong>File:</strong> <span class="inline-code">frontend/src/hooks/useSocket.js</span></p>
+<p>A custom React hook that manages a single persistent Socket.IO connection (singleton pattern). Any component can subscribe to events without creating duplicate connections.</p>
+
+<pre><code>// Example usage in RoomList.jsx
+useSocket({
+  breaker_update: (room) => {
+    setRooms(prev => prev.map(r => r.id === room.id ? room : r));
+  },
+  new_room: (room) => {
+    setRooms(prev => [...prev, room]);
+  }
+});</code></pre>
+
+<p>This means when the ESP32 triggers a breaker trip, the dashboard updates in under 5 seconds — no page refresh, no manual polling. Every browser tab connected to the dashboard sees the update simultaneously.</p>
+</section>
+
+<!-- ── Roles ── -->
+<section id="roles">
+<h2>Role-Based Access Control</h2>
+
+<table>
+<tr><th>Feature</th><th>Manager</th><th>Technician</th><th>Front Desk</th></tr>
+<tr><td>View room status</td><td>✅</td><td>✅</td><td>✅ (read-only)</td></tr>
+<tr><td>View alerts</td><td>✅</td><td>✅</td><td>✅</td></tr>
+<tr><td>Acknowledge alerts</td><td>✅</td><td>✅</td><td>❌</td></tr>
+<tr><td>Resolve alerts</td><td>✅</td><td>✅</td><td>❌</td></tr>
+<tr><td>Resolve All alerts</td><td>✅</td><td>❌</td><td>❌</td></tr>
+<tr><td>Edit room names/circuits</td><td>✅</td><td>❌</td><td>❌</td></tr>
+<tr><td>Manage staff accounts</td><td>✅</td><td>❌</td><td>❌</td></tr>
+<tr><td>Change system settings</td><td>✅</td><td>❌</td><td>❌</td></tr>
+<tr><td>View reports</td><td>✅</td><td>✅</td><td>❌</td></tr>
+<tr><td>Export PDF/Excel</td><td>✅</td><td>✅</td><td>❌</td></tr>
+</table>
+
+<p>Roles are embedded in the JWT as claims at login time, so the backend can enforce them on every API call without an extra database lookup.</p>
+</section>
+
+<!-- ═══════════ FILE MAP ═══════════ -->
+<section id="file-structure">
+<h2>Full File Map</h2>
+
+<div class="tree">
+<span class="dir">FuseGuard/</span><br>
+│<br>
+├── <span class="dir">esp32/</span><span class="note">← Arduino firmware for the ESP32</span><br>
+│   ├── <span class="dir">fuseguard_room_node/</span><br>
+│   │   ├── <span class="file">fuseguard_room_node.ino</span><span class="note">← MAIN firmware (Wi-Fi, MQTT, debounce)</span><br>
+│   │   └── <span class="file">config.h</span><span class="note">← default broker IP, room ID, port</span><br>
+│   ├── <span class="dir">button_test/</span><br>
+│   │   └── <span class="file">button_test.ino</span><span class="note">← standalone hardware diagnostic sketch</span><br>
+│   └── <span class="file">upload.ps1</span><span class="note">← PowerShell script to flash firmware via Arduino CLI</span><br>
+│<br>
+├── <span class="dir">backend/</span><span class="note">← Python Flask server</span><br>
+│   ├── <span class="file">app.py</span><span class="note">← Flask app factory, starts MQTT + socket</span><br>
+│   ├── <span class="file">models.py</span><span class="note">← Room, CircuitBreaker, Alert, User, Setting</span><br>
+│   ├── <span class="file">extensions.py</span><span class="note">← db, jwt, socketio, migrate instances</span><br>
+│   ├── <span class="file">config.py</span><span class="note">← development/production config classes</span><br>
+│   ├── <span class="file">seed.py</span><span class="note">← populates DB with demo rooms and staff</span><br>
+│   ├── <span class="file">utils.py</span><span class="note">← shared helpers</span><br>
+│   ├── <span class="file">.env</span><span class="note">← secrets and MQTT broker IP (not in git)</span><br>
+│   ├── <span class="dir">routes/</span><br>
+│   │   ├── <span class="file">auth.py</span><span class="note">← login, refresh, me</span><br>
+│   │   ├── <span class="file">rooms.py</span><span class="note">← CRUD for rooms and circuits</span><br>
+│   │   ├── <span class="file">alerts.py</span><span class="note">← list, acknowledge, resolve</span><br>
+│   │   ├── <span class="file">staff.py</span><span class="note">← user management (manager only)</span><br>
+│   │   ├── <span class="file">settings.py</span><span class="note">← system settings, resolve-all</span><br>
+│   │   ├── <span class="file">reports.py</span><span class="note">← history, top lists, PDF/Excel export</span><br>
+│   │   └── <span class="file">dev.py</span><span class="note">← /simulate endpoint for testing without hardware</span><br>
+│   ├── <span class="dir">services/</span><br>
+│   │   ├── <span class="file">alert_engine.py</span><span class="note">← CORE LOGIC: processes trips, creates alerts</span><br>
+│   │   ├── <span class="file">mqtt_listener.py</span><span class="note">← subscribes to broker, routes messages</span><br>
+│   │   └── <span class="file">alert_repeater.py</span><span class="note">← re-notifies on long-open alerts</span><br>
+│   ├── <span class="dir">instance/</span><br>
+│   │   └── <span class="file">fuseguard_dev.db</span><span class="note">← SQLite database file</span><br>
+│   └── <span class="dir">migrations/</span><span class="note">← Alembic schema migration history</span><br>
+│<br>
+├── <span class="dir">frontend/</span><span class="note">← React 19 SPA</span><br>
+│   ├── <span class="dir">src/</span><br>
+│   │   ├── <span class="file">main.jsx</span><span class="note">← React DOM entry point</span><br>
+│   │   ├── <span class="file">App.jsx</span><span class="note">← router, layout, auth context provider</span><br>
+│   │   ├── <span class="file">api.js</span><span class="note">← axios client with JWT injection and auto-refresh</span><br>
+│   │   ├── <span class="dir">auth/</span><span class="note">← LoginPage, AuthContext, PrivateRoute</span><br>
+│   │   ├── <span class="dir">components/</span><span class="note">← Dashboard, RoomList, AlertCenter, Reports, etc.</span><br>
+│   │   └── <span class="dir">hooks/</span><br>
+│   │       └── <span class="file">useSocket.js</span><span class="note">← Socket.IO singleton hook</span><br>
+│   ├── <span class="dir">dist/</span><span class="note">← built production files served by Flask</span><br>
+│   └── <span class="file">vite.config.js</span><span class="note">← dev proxy config (port 5173 → 5000)</span><br>
+│<br>
+├── <span class="dir">tests/</span><span class="note">← pytest test suite</span><br>
+│   ├── <span class="file">conftest.py</span><span class="note">← in-memory SQLite test DB, mock socketio</span><br>
+│   ├── <span class="file">test_alert_engine.py</span><span class="note">← unit tests for trip/resolve/auto-discover logic</span><br>
+│   └── <span class="file">test_api.py</span><span class="note">← integration tests for all API endpoints</span><br>
+│<br>
+└── <span class="dir">docs/</span><br>
+    ├── <span class="file">wiring_diagram.md</span><span class="note">← GPIO table, wiring schematic, materials list</span><br>
+    ├── <span class="file">user_manual.md</span><span class="note">← hotel staff instructions</span><br>
+    └── <span class="file">FuseGuard_PSM_Report.docx</span><span class="note">← full project report</span><br>
+</div>
+</section>
+
+<!-- ── Key Files ── -->
+<section id="key-files">
+<h2>Key Files Quick Reference</h2>
+
+<div class="card-grid">
+  <div class="mini-card">
+    <div class="label">Most Important File</div>
+    <div class="value" style="font-size:0.85rem">backend/services/alert_engine.py</div>
+    <p style="margin-top:6px;font-size:0.8rem;color:var(--muted)">Converts raw GPIO readings into database alerts and Socket.IO events</p>
+  </div>
+  <div class="mini-card">
+    <div class="label">Hardware Brain</div>
+    <div class="value" style="font-size:0.85rem">esp32/fuseguard_room_node/fuseguard_room_node.ino</div>
+    <p style="margin-top:6px;font-size:0.8rem;color:var(--muted)">Reads buttons, debounces, publishes MQTT</p>
+  </div>
+  <div class="mini-card">
+    <div class="label">MQTT Bridge</div>
+    <div class="value" style="font-size:0.85rem">backend/services/mqtt_listener.py</div>
+    <p style="margin-top:6px;font-size:0.8rem;color:var(--muted)">Daemon thread that bridges hardware events to the backend</p>
+  </div>
+  <div class="mini-card">
+    <div class="label">Live Dashboard Hook</div>
+    <div class="value" style="font-size:0.85rem">frontend/src/hooks/useSocket.js</div>
+    <p style="margin-top:6px;font-size:0.8rem;color:var(--muted)">Subscribes React components to real-time events</p>
+  </div>
+  <div class="mini-card">
+    <div class="label">API Gateway</div>
+    <div class="value" style="font-size:0.85rem">frontend/src/api.js</div>
+    <p style="margin-top:6px;font-size:0.8rem;color:var(--muted)">All HTTP calls + JWT management in one place</p>
+  </div>
+  <div class="mini-card">
+    <div class="label">Data Schema</div>
+    <div class="value" style="font-size:0.85rem">backend/models.py</div>
+    <p style="margin-top:6px;font-size:0.8rem;color:var(--muted)">5 SQLAlchemy models — Room, Breaker, Alert, User, Setting</p>
+  </div>
+</div>
+</section>
+
+<!-- ═══════════ TESTING ═══════════ -->
+<section id="testing">
+<h2>Testing</h2>
+
+<h3>Automated Tests (pytest)</h3>
+<p>Run with: <span class="inline-code">cd backend && venv\Scripts\python.exe -m pytest ../tests -v</span></p>
+
+<table>
+<tr><th>File</th><th>Tests</th><th>What's Tested</th></tr>
+<tr>
+  <td><span class="inline-code">test_alert_engine.py</span></td>
+  <td>~8 tests</td>
+  <td>Trip creates alert, reset resolves alert, auto-discovery creates room, offline/online detection, Socket.IO events emitted correctly</td>
+</tr>
+<tr>
+  <td><span class="inline-code">test_api.py</span></td>
+  <td>~30 tests</td>
+  <td>Login/auth, room CRUD, alert acknowledge/resolve, room management permissions, staff management, duplicate email returns 409</td>
+</tr>
+</table>
+
+<h3>Chapter 6 Testing (Report)</h3>
+<table>
+<tr><th>Type</th><th>What Was Tested</th><th>Result</th></tr>
+<tr><td>Hardware (6.2)</td><td>Each LED and button on the ESP32, startup flash sequence</td><td><span class="badge badge-green">PASS</span></td></tr>
+<tr><td>Unit (6.3)</td><td>Individual API endpoints via pytest</td><td><span class="badge badge-green">PASS</span> All pass</td></tr>
+<tr><td>Integration (6.4)</td><td>MQTT → alert engine → Socket.IO event chain</td><td><span class="badge badge-green">PASS</span> All pass</td></tr>
+<tr><td>System (6.5)</td><td>End-to-end: press button → alert appears on dashboard</td><td><span class="badge badge-green">2–5 sec response</span></td></tr>
+</table>
+</section>
+
+<!-- ═══════════ STARTUP ═══════════ -->
+<section id="startup">
+<h2>How to Start the Project</h2>
+
+<h3>1. Start Mosquitto MQTT Broker</h3>
+<pre><code>mosquitto -v</code></pre>
+<p>Or if installed as a Windows service, it starts automatically.</p>
+
+<h3>2. Start the Flask Backend</h3>
+<pre><code>cd backend
+venv\Scripts\activate
+python app.py</code></pre>
+<p>Runs on <span class="inline-code">http://localhost:5000</span>. Also starts the MQTT listener and heartbeat checker threads automatically.</p>
+
+<h3>3. Open the Dashboard</h3>
+<p>Open <span class="inline-code">http://localhost:5000</span> in a browser. Log in with the seeded credentials (see <span class="inline-code">backend/seed.py</span> for default emails/passwords).</p>
+
+<h3>4. Power on the ESP32</h3>
+<p>It connects to Wi-Fi, connects to Mosquitto, and starts publishing. The dashboard updates automatically.</p>
+
+<div class="tip">
+  <strong>Do I need to reflash for every presentation?</strong> No. Only reflash when firmware code changes. Settings (Wi-Fi, broker IP, room ID) are saved to ESP32 flash and persist across power cycles.
+</div>
+</section>
+
+<!-- ═══════════ TALKING POINTS ═══════════ -->
+<section id="talking-points">
+<h2>Presentation Talking Points</h2>
+
+<h3>If asked "How does the system detect a trip?"</h3>
+<div class="card">
+Each MCB has a pushbutton (in development) or reed switch (in production) connected between a GPIO pin and GND. The GPIO is configured with internal pull-up, so it reads HIGH normally. When the breaker trips, the switch opens and the GPIO is pulled LOW by the pull-up. The ESP32 detects this change after a 50ms debounce, publishes a MQTT message, and the backend creates an alert within seconds.
+</div>
+
+<h3>If asked "Why MQTT instead of HTTP?"</h3>
+<div class="card">
+MQTT is a publish-subscribe protocol designed for IoT — it uses very little bandwidth, handles unstable connections gracefully with auto-reconnect, and allows multiple subscribers (you could add a mobile app without changing the ESP32). HTTP polling would require the ESP32 to send requests every second which wastes battery and bandwidth.
+</div>
+
+<h3>If asked "How does the dashboard update in real time?"</h3>
+<div class="card">
+The backend uses Socket.IO — a WebSocket library. When an alert is created, the backend immediately emits a <span class="inline-code">new_alert</span> event over the persistent WebSocket connection to all connected browsers. The React frontend listens for this event and updates the UI instantly without polling or page reload.
+</div>
+
+<h3>If asked "What happens if the Wi-Fi drops?"</h3>
+<div class="card">
+The ESP32 checks the Wi-Fi connection in every loop iteration and reconnects automatically. The MQTT client also has built-in reconnect logic (2s to 30s backoff). On the backend side, if the heartbeat from an ESP32 stops for more than 60 seconds, a "Room Node Offline" warning alert is created on the dashboard. When the ESP32 comes back online, the alert is automatically resolved.
+</div>
+
+<h3>If asked "Why ESP32 instead of Raspberry Pi?"</h3>
+<div class="card">
+The ESP32 is smaller, cheaper (~RM15 vs ~RM200 for a Pi), consumes far less power, and boots in under 3 seconds. It's purpose-built for Wi-Fi IoT sensing. The Raspberry Pi would be overkill for reading 6 GPIO pins and publishing MQTT. The intelligence (alert logic, database, web server) lives in the Flask backend running on a PC or server — not on the sensor node.
+</div>
+
+<h3>If asked about the 3 objectives</h3>
+<div class="card">
+<ol>
+  <li><strong>Sensor network using ESP32</strong> — Done. 6-circuit ESP32 node with debounced reed switch / pushbutton inputs, publishing live breaker states over Wi-Fi MQTT.</li>
+  <li><strong>Predictive maintenance</strong> — Done. The system records every trip event with timestamps. The Reports page shows top-tripping rooms and circuits, letting maintenance identify recurring failures before they become guest complaints.</li>
+  <li><strong>Web-based dashboard</strong> — Done. React SPA with live Socket.IO updates, role-based access, alert management, and floor-grid visualisation.</li>
+</ol>
+</div>
+
+<h3>Auto-Discovery — a good demo point</h3>
+<div class="card">
+You don't have to manually add rooms to the database before deploying. The first time an ESP32 sends an MQTT message for room 205, the backend automatically creates Room 205 and all its circuit records. The dashboard updates live. This means scaling to a full hotel floor is just flashing the same firmware on more nodes — no backend configuration needed.
+</div>
+</section>
+
+</main>
+
+<script>
+// Highlight active nav link on scroll
+const sections = document.querySelectorAll('section[id]');
+const navLinks  = document.querySelectorAll('nav a[href^="#"]');
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.remove('active'));
+      const active = document.querySelector(`nav a[href="#${e.target.id}"]`);
+      if (active) active.classList.add('active');
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+
+sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

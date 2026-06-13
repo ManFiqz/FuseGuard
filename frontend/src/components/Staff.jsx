@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment } from "react";
 import { fetchStaff, createStaff, updateStaff, deleteStaff } from "../api";
 import { useAuth } from "../auth/AuthContext";
 
@@ -174,8 +174,8 @@ export default function Staff() {
             </thead>
             <tbody>
               {staff.map(u => (
-                <>
-                  <tr key={u.id} style={{ opacity: deleteId === u.id ? 0.5 : 1 }}>
+                <Fragment key={u.id}>
+                  <tr style={{ opacity: deleteId === u.id ? 0.5 : 1 }}>
                     <td><Avatar name={u.name} role={u.role} /></td>
                     <td>
                       <div style={{ fontWeight: 600, fontSize: 13 }}>{u.name}</div>
@@ -226,7 +226,7 @@ export default function Staff() {
 
                   {/* Inline delete confirmation row */}
                   {deleteId === u.id && (
-                    <tr key={`del-${u.id}`}>
+                    <tr>
                       <td colSpan={6}>
                         <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 10px", background: "rgba(239,68,68,0.07)", borderRadius: 6 }}>
                           <span style={{ fontSize: 13, color: "var(--text)" }}>
@@ -245,7 +245,7 @@ export default function Staff() {
                       </td>
                     </tr>
                   )}
-                </>
+                </Fragment>
               ))}
             </tbody>
           </table>

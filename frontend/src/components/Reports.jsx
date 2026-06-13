@@ -7,7 +7,7 @@ import {
 } from "../api";
 import ReportsChart from "./ReportsChart";
 
-const SEVERITY_COLOR = { Critical: "#e74c3c", Warning: "#f39c12", Info: "#3498db" };
+const SEVERITY_COLOR = { Critical: "#e74c3c", Warning: "#f39c12" };
 const STATUS_COLOR   = { open: "#e74c3c", acknowledged: "#f39c12", resolved: "#2ecc71" };
 const capitalize = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 

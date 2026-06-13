@@ -123,8 +123,8 @@ export default function RoomManagement() {
               )}
 
               {/* Room details */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 10 }}>
-                <div className="form-field">
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 90px", gap: 10 }}>
+                <div className="form-field" style={{ minWidth: 0 }}>
                   <label className="form-label">Room Display Name</label>
                   <input
                     value={form.name}
@@ -133,7 +133,7 @@ export default function RoomManagement() {
                     required
                   />
                 </div>
-                <div className="form-field">
+                <div className="form-field" style={{ minWidth: 0 }}>
                   <label className="form-label">Floor</label>
                   <input
                     type="number"
@@ -141,6 +141,7 @@ export default function RoomManagement() {
                     value={form.floor}
                     onChange={e => setForm(f => ({ ...f, floor: e.target.value }))}
                     required
+                    style={{ width: "100%", maxWidth: "90px" }}
                   />
                 </div>
               </div>

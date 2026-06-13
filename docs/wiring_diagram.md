@@ -45,14 +45,14 @@ MCB is ON, and opens it (TRIPPED) when the breaker trips.
 
 ## ESP32 Pin Mapping (6 circuits)
 
-| Circuit | Label | Default Name | LED GPIO | Button GPIO |
-|---------|-------|--------------|----------|-------------|
-| 1 | B1 | Lights   | GPIO 4  | GPIO 14 |
-| 2 | B2 | AC       | GPIO 5  | GPIO 27 |
-| 3 | B3 | Outlets  | GPIO 18 | GPIO 26 |
-| 4 | B4 | Bathroom | GPIO 19 | GPIO 25 |
-| 5 | B5 | Kitchen  | GPIO 21 | GPIO 33 |
-| 6 | B6 | Spare    | GPIO 22 | GPIO 32 |
+| Circuit | Label | Default Name | LED GPIO | Button GPIO | Notes |
+|---------|-------|--------------|----------|-------------|-------|
+| 1 | B1 | Lights   | GPIO 4  | GPIO 14 | |
+| 2 | B2 | AC       | GPIO 5  | GPIO 27 | |
+| 3 | B3 | Outlets  | GPIO 18 | GPIO 26 | |
+| 4 | B4 | Bathroom | GPIO 19 | GPIO 25 | |
+| 5 | B5 | Kitchen  | GPIO 21 | GPIO 32 | |
+| 6 | B6 | Spare    | GPIO 22 | GPIO 13 | |
 
 **BOOT button:** GPIO 0 (built-in). Hold for 3 seconds to re-open the WiFiManager
 configuration portal without wiping saved Wi-Fi credentials.
@@ -127,7 +127,7 @@ fuseguard/rooms/{roomId}/heartbeat
 → {"pi_id":"esp32-{roomId}","uptime_s":3600,"ts":12345}
 ```
 
-**Broker:** Local Mosquitto instance at `192.168.0.246:1883` (LAN, no TLS required).  
+**Broker:** Local Mosquitto instance at `<your-PC-local-IP>:1883` (LAN, no TLS required).  
 **Room ID** is configured via the captive portal on first boot and persisted to ESP32 flash.
 
 ---

@@ -4,6 +4,6 @@
 // To reconfigure a device, hold the reset button for 3 s during boot (not yet wired)
 // or erase flash and reflash.
 
-#define MQTT_BROKER_DEFAULT  "192.168.0.246"   // your PC / server local IP
+#define MQTT_BROKER_DEFAULT  "10.152.46.148"   // your PC / server local IP
 #define MQTT_PORT            1883
 #define ROOM_ID_DEFAULT      "101"

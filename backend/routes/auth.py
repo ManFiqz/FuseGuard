@@ -61,7 +61,7 @@ def refresh():
 @auth_bp.route("/api/auth/me", methods=["GET"])
 @jwt_required()
 def me():
-    user = User.query.get(get_jwt_identity())
+    user = User.query.get(int(get_jwt_identity()))
     if not user:
         return jsonify({"error": "User not found"}), 404
     return jsonify(user.to_dict())

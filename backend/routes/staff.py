@@ -49,7 +49,9 @@ def create_staff():
 
     errors, name, email, password, role = _validate_create(data)
     if errors:
-        return jsonify({"error": errors[0]}), 400
+        # 409 for duplicate email (already exists), 400 for other validation errors
+        is_duplicate = any("already in use" in e for e in errors)
+        return jsonify({"error": errors[0]}), (409 if is_duplicate else 400)
 
     user = User(
         name=name,

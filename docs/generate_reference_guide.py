@@ -238,20 +238,119 @@ h2('Key ports and addresses (development)')
 table(
     ['Service', 'Address', 'Notes'],
     [
-        ['MQTT Broker (Mosquitto)', '192.168.0.246 : 1883', 'Start first; no TLS in dev'],
-        ['Flask Backend',          'http://localhost:5000', 'Start second'],
-        ['React Frontend',         'http://localhost:5173', 'Start third'],
-        ['ESP32 Config Portal',    '192.168.4.1',           'Only when in setup mode (BOOT held)'],
+        ['MQTT Broker (Mosquitto)', '<your-PC-local-IP> : 1883', 'Start first; IP changes per Wi-Fi network'],
+        ['Flask Backend',          'http://localhost:5000',      'Start second'],
+        ['React Frontend',         'http://localhost:5173',      'Start third'],
+        ['ESP32 Config Portal',    '192.168.4.1',                'Only when in setup mode (BOOT held)'],
     ],
     col_widths=[5, 5, 6]
 )
+note('Run ipconfig to find your current local IP. Update backend/.env and the ESP32 portal whenever you change Wi-Fi networks.')
 
 page_break()
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 2. QUICK START
+# 2. NEW INSTALLATION GUIDE
 # ═══════════════════════════════════════════════════════════════════════════════
-h1('2. Quick Start — Running the Full System')
+h1('2. New Installation Guide')
+body('Follow these steps in order when setting up FuseGuard on a machine for the first time.')
+
+h2('Step 1 — Install prerequisites')
+table(
+    ['Tool', 'Minimum version', 'How to verify'],
+    [
+        ['Python 3',    '3.10+', 'python --version'],
+        ['Node.js',     '18+',   'node --version'],
+        ['Mosquitto',   'Any',   'mosquitto -v'],
+        ['Arduino IDE', '2.x',   'Needed to flash ESP32 (or use PlatformIO)'],
+    ],
+    col_widths=[4, 3.5, 9]
+)
+note('Install Mosquitto from mosquitto.org. On Windows, check "Install as Windows Service" during setup if you want it to auto-start on boot.')
+
+h2('Step 2 — Create the Mosquitto config file')
+body('Create the folder C:\\mosquitto\\ and save a file named fuseguard.conf inside it with these two lines:')
+code('listener 1883 0.0.0.0')
+code('allow_anonymous true')
+note('0.0.0.0 tells Mosquitto to accept connections from any interface on the LAN, not just localhost. This is required so the ESP32 can reach it.')
+
+h2('Step 3 — Install backend Python dependencies')
+code('cd backend')
+code('pip install -r requirements.txt')
+body('If the command fails, try: python -m pip install -r requirements.txt')
+
+h2('Step 4 — Find your local IP address')
+body('This IP is the address of your PC on the local Wi-Fi network. The ESP32 and the backend both need it.')
+code('ipconfig')
+body('Look for IPv4 Address under your Wi-Fi adapter (e.g. 10.196.72.148). Write it down — you will use it in Steps 5 and 7.')
+note('This IP changes every time you connect to a different Wi-Fi network. See Section 9 — Moving to a new Wi-Fi location.')
+
+h2('Step 5 — Configure backend/.env')
+body('Open backend/.env and set your local IP as the MQTT broker host:')
+code('MQTT_BROKER_HOST=<your-local-ip-from-step-4>')
+body('Leave all other values at their defaults for development.')
+
+h2('Step 6 — Install frontend Node.js dependencies')
+code('cd frontend')
+code('npm install')
+body('Only needed once (or after pulling new commits that add packages).')
+
+h2('Step 7 — Initialise the database')
+code('cd backend')
+code('python seed.py')
+body('Creates 24 demo rooms, 144 circuit breakers, 3 open sample alerts, and the admin account.')
+bullet('Admin login:  muhdaimanafiq@gmail.com  /  admin123')
+note('Run seed.py again any time you want a clean slate. Log out and back in afterwards — old JWTs reference stale user IDs.')
+
+h2('Step 8 — Flash ESP32 firmware')
+body('Connect the ESP32 via USB, then run:')
+code('cd esp32')
+code('.\\upload.ps1')
+body('The script compiles the firmware and uploads it. The first flash bakes in the factory defaults from config.h. Real credentials are set in the next step via the WiFiManager portal.')
+
+h2('Step 9 — Configure the ESP32 via WiFiManager portal')
+body('After flashing (or on any first boot with no saved credentials) the ESP32 creates its own Wi-Fi access point:')
+bullet('1.  It broadcasts a network called  FuseGuard-Setup  (no password).')
+bullet('2.  Connect your phone or laptop to FuseGuard-Setup.')
+bullet('3.  Open a browser and navigate to  192.168.4.1')
+bullet('4.  Click Configure WiFi and fill in three fields:')
+bullet('    • Wi-Fi SSID — your hotel or home network name', sub=True)
+bullet('    • Wi-Fi Password — your network password', sub=True)
+bullet('    • MQTT Broker IP — your PC\'s local IP from Step 4 (e.g. 10.196.72.148)', sub=True)
+bullet('    • Room ID — a unique identifier for this room, e.g. 101', sub=True)
+bullet('5.  Click Save. The ESP32 reboots and connects to your network automatically.')
+note('Settings are stored in ESP32 flash (Preferences) and survive power cuts. To change them later: hold the BOOT button for 3 seconds while the ESP32 is running — all 6 LEDs flash 3x to confirm, then the portal reopens.')
+
+h2('Step 10 — Start all services')
+body('Open three separate terminal windows and run in this order:', bold=True)
+blank()
+body('Terminal 1 — Mosquitto (start first):', bold=True)
+code('& "C:\\Program Files\\mosquitto\\mosquitto.exe" -c "C:\\mosquitto\\fuseguard.conf" -v')
+blank()
+body('Terminal 2 — Flask backend:', bold=True)
+code('cd backend')
+code('python app.py')
+body('Wait for: "MQTT listener thread started" and "Running on http://127.0.0.1:5000"')
+blank()
+body('Terminal 3 — React frontend:', bold=True)
+code('cd frontend')
+code('npm run dev')
+body('Dashboard available at http://localhost:5173')
+
+h2('Step 11 — Verify the installation')
+body('1.  Open http://localhost:5173 — log in with admin credentials.')
+body('2.  Dashboard should show rooms. Check that the backend terminal shows no errors.')
+body('3.  Press any button on the ESP32 — a new alert should appear on the dashboard within 1–2 seconds.')
+body('4.  Check Mosquitto terminal — you should see MQTT messages arriving from the ESP32.')
+body('5.  Check backend terminal — look for lines like "process_breaker_update room=101".')
+note('If no alert appears: confirm that MQTT_BROKER_HOST in backend/.env and the Broker IP saved in the ESP32 portal both match your current local IP. Restart the backend after any .env change.')
+
+page_break()
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 3. QUICK START
+# ═══════════════════════════════════════════════════════════════════════════════
+h1('3. Quick Start — Running the Full System')
 
 body('Always start in this order: Mosquitto → Backend → Frontend → ESP32 power on.', bold=True)
 
@@ -292,9 +391,9 @@ code('.\\upload.ps1 -monitor # open serial monitor only')
 page_break()
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 3. ESP32 HARDWARE REFERENCE
+# 4. ESP32 HARDWARE REFERENCE
 # ═══════════════════════════════════════════════════════════════════════════════
-h1('3. ESP32 Hardware Reference')
+h1('4. ESP32 Hardware Reference')
 
 h2('Pin mapping — current wiring')
 table(
@@ -304,15 +403,15 @@ table(
         ['2', 'B2', 'AC',       'GPIO 5',  'GPIO 27'],
         ['3', 'B3', 'Outlets',  'GPIO 18', 'GPIO 26'],
         ['4', 'B4', 'Bathroom', 'GPIO 19', 'GPIO 25'],
-        ['5', 'B5', 'Kitchen',  'GPIO 21', 'GPIO 33'],
-        ['6', 'B6', 'Spare',    'GPIO 22', 'GPIO 32'],
+        ['5', 'B5', 'Kitchen',  'GPIO 21', 'GPIO 32'],
+        ['6', 'B6', 'Spare',    'GPIO 22', 'GPIO 13'],
     ],
     col_widths=[2, 2.5, 3.5, 3, 3.5]
 )
 
 h2('Special pins')
 bullet('GPIO 0 — built-in BOOT button. Hold 3 seconds during normal operation to re-open the WiFiManager config portal (LEDs flash 3× as confirmation).')
-bullet('All button pins use INPUT_PULLUP: HIGH = normal, LOW = tripped.')
+bullet('All button pins (B1–B6) use INPUT_PULLUP: HIGH = normal, LOW = tripped.')
 bullet('All LED pins: HIGH = LED on (normal), LOW = LED off (tripped).')
 
 h2('LED & button logic')
@@ -331,7 +430,7 @@ bullet('Wi-Fi AP:  FuseGuard-Setup  (no password)')
 bullet('Portal URL: 192.168.4.1')
 body('Connect to the AP, open 192.168.4.1, and fill in:')
 bullet('Wi-Fi SSID + password')
-bullet('MQTT Broker IP  (IP of the machine running Mosquitto, e.g. 192.168.0.246)')
+bullet('MQTT Broker IP  (local IP of the machine running Mosquitto)')
 bullet('Room ID  (e.g. 101, 205)')
 body('Settings are saved to ESP32 flash (Preferences) and survive reboots. To change settings without resetting Wi-Fi, hold BOOT for 3 seconds during normal operation.')
 
@@ -347,15 +446,15 @@ code('  MQTT heartbeat sent.     ← every 30 seconds')
 page_break()
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 4. MQTT REFERENCE
+# 5. MQTT REFERENCE
 # ═══════════════════════════════════════════════════════════════════════════════
-h1('4. MQTT Reference')
+h1('5. MQTT Reference')
 
 h2('Broker configuration')
 table(
     ['Setting', 'Value'],
     [
-        ['Broker host',  '192.168.0.246  (or LAN IP of your PC)'],
+        ['Broker host',  '<your PC\'s local IP>  (run ipconfig to find it)'],
         ['Port',         '1883 (no TLS — development only)'],
         ['Config file',  'C:\\mosquitto\\fuseguard.conf'],
         ['Start command','mosquitto.exe -c fuseguard.conf -v'],
@@ -383,20 +482,21 @@ code('Heartbeat topic:')
 code('{"pi_id":"esp32-205","uptime_s":3600,"ts":12345}')
 
 h2('Test MQTT manually (PowerShell)')
+body('Replace <broker-ip> with your current local IP (from ipconfig).')
 code('# Subscribe to all FuseGuard messages')
-code('& "C:\\Program Files\\mosquitto\\mosquitto_sub.exe" -h 192.168.0.246 -t "fuseguard/#" -v')
+code('& "C:\\Program Files\\mosquitto\\mosquitto_sub.exe" -h <broker-ip> -t "fuseguard/#" -v')
 blank()
 code('# Simulate a trip manually')
-code('& "C:\\Program Files\\mosquitto\\mosquitto_pub.exe" -h 192.168.0.246 \\')
-code('  -t "fuseguard/rooms/101/breakers" \\')
+code('& "C:\\Program Files\\mosquitto\\mosquitto_pub.exe" -h <broker-ip> `')
+code('  -t "fuseguard/rooms/101/breakers" `')
 code('  -m \'{"B1":"TRIPPED","B2":"ON","B3":"ON","B4":"ON","B5":"ON","B6":"ON","ts":0}\'')
 
 page_break()
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 5. BACKEND REFERENCE
+# 6. BACKEND REFERENCE
 # ═══════════════════════════════════════════════════════════════════════════════
-h1('5. Backend Reference')
+h1('6. Backend Reference')
 
 h2('Key files')
 table(
@@ -452,7 +552,7 @@ table(
     ['Variable', 'Example value', 'Purpose'],
     [
         ['JWT_SECRET_KEY',       'change-me-in-production', 'Signs JWT tokens'],
-        ['MQTT_BROKER_HOST',     '192.168.0.246',           'Mosquitto IP'],
+        ['MQTT_BROKER_HOST',     '<your-local-ip>',         'Mosquitto IP — update when changing Wi-Fi'],
         ['MQTT_BROKER_PORT',     '1883',                    'Mosquitto port'],
         ['DATABASE_URL',         'sqlite:///fuseguard.db',  'DB path (SQLite dev)'],
         ['FLASK_ENV',            'development',             'Enables debug mode'],
@@ -463,9 +563,9 @@ table(
 page_break()
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 6. DATABASE REFERENCE
+# 7. DATABASE REFERENCE
 # ═══════════════════════════════════════════════════════════════════════════════
-h1('6. Database Reference')
+h1('7. Database Reference')
 
 body('SQLite file lives at backend/instance/fuseguard.db (created automatically on first run).')
 
@@ -516,9 +616,9 @@ body(
 page_break()
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 7. WEB DASHBOARD REFERENCE
+# 8. WEB DASHBOARD REFERENCE
 # ═══════════════════════════════════════════════════════════════════════════════
-h1('7. Web Dashboard Reference')
+h1('8. Web Dashboard Reference')
 
 h2('User roles')
 table(
@@ -575,9 +675,9 @@ table(
 page_break()
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 8. COMMON SCENARIOS
+# 9. COMMON SCENARIOS
 # ═══════════════════════════════════════════════════════════════════════════════
-h1('8. Common Scenarios')
+h1('9. Common Scenarios')
 
 h2('Demo flow (showing the system to someone)')
 body('1. Start all three services (Mosquitto → Backend → Frontend).')
@@ -590,6 +690,14 @@ body('6. To simulate without hardware (PowerShell):')
 code('   Invoke-RestMethod -Method POST -Uri "http://localhost:5000/api/dev/simulate" `')
 code('     -ContentType "application/json" `')
 code('     -Body \'{"room_id":"101","breaker":"B1","status":"TRIPPED"}\'')
+
+h2('Moving to a new Wi-Fi location')
+body('The machine IP changes on every new network. Two things must be updated:')
+bullet('1.  Find your new IP — run ipconfig, look for IPv4 Address under Wi-Fi adapter.')
+bullet('2.  Update backend/.env — set MQTT_BROKER_HOST to the new IP.')
+bullet('3.  Restart the backend (python app.py) so it picks up the new value.')
+bullet('4.  Reconfigure the ESP32 — hold BOOT for 3 seconds, connect to FuseGuard-Setup, open 192.168.4.1, update the Broker IP field, click Save.')
+note('Mosquitto config (C:\\mosquitto\\fuseguard.conf) uses 0.0.0.0 and does NOT need changing between networks.')
 
 h2('Setting up a new room (second ESP32)')
 body('1. Flash the same firmware binary (no changes).')
@@ -615,15 +723,16 @@ code('cd backend && python seed.py')
 body('Then log out of the browser and log back in (localStorage holds stale user ID otherwise).')
 
 h2('Checking what the ESP32 is sending')
-code('& "C:\\Program Files\\mosquitto\\mosquitto_sub.exe" -h 192.168.0.246 -t "fuseguard/#" -v')
+body('Replace <broker-ip> with your current local IP:')
+code('& "C:\\Program Files\\mosquitto\\mosquitto_sub.exe" -h <broker-ip> -t "fuseguard/#" -v')
 body('Press buttons — you will see the raw JSON payload for each circuit change.')
 
 page_break()
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 9. TROUBLESHOOTING
+# 10. TROUBLESHOOTING
 # ═══════════════════════════════════════════════════════════════════════════════
-h1('9. Troubleshooting')
+h1('10. Troubleshooting')
 
 table(
     ['Symptom', 'Likely cause', 'Fix'],
@@ -655,6 +764,9 @@ table(
         ['Resolve All button not visible as frontdesk',
          'Correct — by design. Frontdesk role is read-only',
          'Log in as manager or technician to resolve alerts'],
+        ['No alerts after moving to new Wi-Fi',
+         'MQTT_BROKER_HOST in .env or ESP32 portal still has old IP',
+         'Update .env, restart backend, reconfigure ESP32 portal with new IP'],
     ],
     col_widths=[5, 5.5, 6]
 )
@@ -662,9 +774,9 @@ table(
 page_break()
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 10. QUICK REFERENCE CARD
+# 11. QUICK REFERENCE CARD
 # ═══════════════════════════════════════════════════════════════════════════════
-h1('10. Quick Reference Card')
+h1('11. Quick Reference Card')
 
 h2('Default credentials')
 table(
@@ -702,17 +814,18 @@ table(
 h2('MQTT broker')
 table(
     ['Host', 'Port', 'Config file', 'Test subscribe'],
-    [['192.168.0.246', '1883', 'C:\\mosquitto\\fuseguard.conf', 'mosquitto_sub -h 192.168.0.246 -t "fuseguard/#" -v']],
+    [['<your-local-ip>', '1883', 'C:\\mosquitto\\fuseguard.conf', 'mosquitto_sub -h <your-local-ip> -t "fuseguard/#" -v']],
     col_widths=[4, 2, 5, 6.5]
 )
+note('Run ipconfig to find your local IP. Update backend/.env and the ESP32 portal whenever you switch Wi-Fi networks.')
 
 h2('Important URLs')
 table(
     ['URL', 'What'],
     [
-        ['http://localhost:5173',       'Dashboard login'],
+        ['http://localhost:5173',           'Dashboard login'],
         ['http://localhost:5000/api/rooms', 'Backend API (JSON)'],
-        ['192.168.4.1',                 'ESP32 config portal (when in setup mode)'],
+        ['192.168.4.1',                     'ESP32 config portal (when in setup mode)'],
     ],
     col_widths=[6, 11]
 )

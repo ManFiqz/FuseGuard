@@ -339,6 +339,53 @@ class TestReports:
         assert res.content_type == "application/pdf"
 
 
+# ── Room Management (PATCH /api/rooms/<id>) ───────────────────────────────────
+
+class TestRoomManagement:
+    def test_patch_room_name_as_manager(self, client, auth):
+        res = client.patch("/api/rooms/101", json={"name": "Honeymoon Suite"}, headers=auth)
+        assert res.status_code == 200
+        assert res.get_json()["name"] == "Honeymoon Suite"
+
+    def test_patch_room_floor_as_manager(self, client, auth):
+        res = client.patch("/api/rooms/101", json={"floor": 3}, headers=auth)
+        assert res.status_code == 200
+        assert res.get_json()["floor"] == 3
+
+    def test_patch_circuit_names_as_manager(self, client, auth):
+        res = client.patch("/api/rooms/101", json={"circuits": {"B1": "Main Lights", "B2": "AC Unit"}}, headers=auth)
+        assert res.status_code == 200
+        breakers = {b["id"]: b["name"] for b in res.get_json()["breakers"]}
+        assert breakers["B1"] == "Main Lights"
+        assert breakers["B2"] == "AC Unit"
+
+    def test_circuit_name_shown_in_room_detail(self, client, auth):
+        client.patch("/api/rooms/101", json={"circuits": {"B1": "Lights"}}, headers=auth)
+        res = client.get("/api/rooms/101", headers=auth)
+        breakers = {b["id"]: b["name"] for b in res.get_json()["breakers"]}
+        assert breakers["B1"] == "Lights"
+
+    def test_patch_room_forbidden_for_technician(self, client, tech_token):
+        res = client.patch(
+            "/api/rooms/101",
+            json={"name": "Hacked"},
+            headers={"Authorization": f"Bearer {tech_token}"},
+        )
+        assert res.status_code == 403
+
+    def test_patch_room_not_found(self, client, auth):
+        res = client.patch("/api/rooms/999", json={"name": "Ghost Room"}, headers=auth)
+        assert res.status_code == 404
+
+    def test_patch_room_invalid_floor(self, client, auth):
+        res = client.patch("/api/rooms/101", json={"floor": "not-a-number"}, headers=auth)
+        assert res.status_code == 400
+
+    def test_patch_circuit_unknown_label_ignored(self, client, auth):
+        res = client.patch("/api/rooms/101", json={"circuits": {"Z9": "Ghost Circuit"}}, headers=auth)
+        assert res.status_code == 200  # no error, just silently skipped
+
+
 # ── Dev simulator (only runs in debug mode) ───────────────────────────────────
 
 class TestDevSimulator:

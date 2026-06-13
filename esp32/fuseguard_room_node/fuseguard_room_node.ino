@@ -17,7 +17,7 @@
 // ── Circuit definitions ───────────────────────────────────────────────────────
 const int NUM_CIRCUITS       = 6;
 const int LED_PINS[]         = { 4,    5,    18,   19,   21,   22   };
-const int BTN_PINS[]         = { 14,   27,   26,   25,   33,   32   };
+const int BTN_PINS[]         = { 14,   27,   26,   25,   32,   13   };
 const char* BREAKER_LABELS[] = { "B1", "B2", "B3", "B4", "B5", "B6" };
 
 // ── Timing constants ──────────────────────────────────────────────────────────
@@ -158,15 +158,30 @@ void setup() {
 }
 
 // ── Config portal trigger (hold BOOT button 3 s) ──────────────────────────────
+// Uses 50 ms debounce so a single noise glitch does not reset the hold timer.
 void checkConfigButton() {
-  bool pressed = (digitalRead(CFG_BTN_PIN) == LOW);
+  static bool          rawLast    = HIGH;
+  static unsigned long debounceAt = 0;
 
-  if (pressed && !cfgBtnHeld) {
+  bool raw = digitalRead(CFG_BTN_PIN);
+
+  // Track when the raw reading last changed
+  if (raw != rawLast) {
+    rawLast    = raw;
+    debounceAt = millis();
+  }
+
+  // Only consider a reading "stable" after 50 ms of no change
+  bool stable      = (millis() - debounceAt) >= 50;
+  bool pressedNow  = stable && (raw == LOW);
+  bool releasedNow = stable && (raw == HIGH);
+
+  if (pressedNow && !cfgBtnHeld) {
     cfgBtnHeld      = true;
     cfgBtnPressedAt = millis();
     Serial.println("[CONFIG] BOOT pressed — hold for 3 s to open portal...");
 
-  } else if (!pressed && cfgBtnHeld) {
+  } else if (releasedNow && cfgBtnHeld) {
     cfgBtnHeld = false;
     Serial.println("[CONFIG] Released too early.");
 

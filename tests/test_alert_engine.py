@@ -73,9 +73,8 @@ def test_trip_severity_info(app):
 def test_trip_emits_new_alert_event(app):
     with patch("services.alert_engine.socketio") as mock_sio:
         process_breaker_update(app, "101", {"B1": "TRIPPED"})
-    mock_sio.emit.assert_called_once_with("new_alert", mock_sio.emit.call_args[0][1])
-    event_name = mock_sio.emit.call_args[0][0]
-    assert event_name == "new_alert"
+    emitted_events = [call[0][0] for call in mock_sio.emit.call_args_list]
+    assert "new_alert" in emitted_events
 
 
 def test_same_state_twice_no_duplicate_alert(app):
@@ -85,10 +84,13 @@ def test_same_state_twice_no_duplicate_alert(app):
     assert count == 1
 
 
-def test_unknown_room_ignored(app):
+def test_unknown_room_auto_discovered(app):
+    # Auto-discovery creates the room+circuit on first message, then trips it
     with patch("services.alert_engine.socketio"):
         process_breaker_update(app, "999", {"B1": "TRIPPED"})
-    assert Alert.query.count() == 0
+    alert = Alert.query.filter_by(room_id="999", breaker_label="B1").first()
+    assert alert is not None
+    assert alert.status == "open"
 
 
 def test_unknown_breaker_label_ignored(app):
@@ -119,7 +121,7 @@ def test_reset_emits_alert_resolved_event(app):
     with patch("services.alert_engine.socketio") as mock_sio:
         process_breaker_update(app, "101", {"B1": "ON"})
 
-    mock_sio.emit.assert_called_with("alert_resolved", {"id": f"AL-{alert_id:04d}"})
+    mock_sio.emit.assert_any_call("alert_resolved", {"id": f"AL-{alert_id:04d}"})
 
 
 def test_auto_resolve_disabled_by_setting(app):

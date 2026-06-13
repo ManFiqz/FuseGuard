@@ -33,7 +33,7 @@ function BreakerCard({ breaker }) {
   );
 }
 
-const SEVERITY_COLOR = { Critical: "#ef4444", Warning: "#f59e0b", Info: "#3b82f6" };
+const SEVERITY_COLOR = { Critical: "#ef4444", Warning: "#f59e0b" };
 const ASTAT_COLOR    = { open: "#ef4444", acknowledged: "#f59e0b", resolved: "#22c55e" };
 const capitalize = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 

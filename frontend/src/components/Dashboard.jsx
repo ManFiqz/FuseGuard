@@ -71,7 +71,7 @@ export default function Dashboard() {
         <div className="card">
           <h4>Tripped Breakers</h4>
           <div className="big">{summary.trippedBreakers ?? summary.activeAlerts}</div>
-          <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>Reed switches only</div>
+          <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>Across all rooms</div>
         </div>
       </section>
 

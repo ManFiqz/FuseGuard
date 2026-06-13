@@ -141,7 +141,7 @@ def _auto_resolve(room_id, breaker_label):
 
 def process_room_offline(app, room_id, elapsed_seconds: float):
     """
-    Called by the heartbeat checker when a Pi has not sent a heartbeat within the
+    Called by the heartbeat checker when an ESP32 has not sent a heartbeat within the
     configured timeout. Creates a warning alert if none already exists for this outage.
     """
     with app.app_context():
@@ -163,7 +163,7 @@ def process_room_offline(app, room_id, elapsed_seconds: float):
             severity="warning",
             title="Room Node Offline",
             summary=(
-                f"Raspberry Pi in Room {room_id} has not sent a heartbeat for "
+                f"ESP32 in Room {room_id} has not sent a heartbeat for "
                 f"{int(elapsed_seconds)}s. The room may have lost power or network."
             ),
             status="open",
@@ -172,12 +172,12 @@ def process_room_offline(app, room_id, elapsed_seconds: float):
         db.session.add(alert)
         db.session.commit()
         socketio.emit("new_alert", alert.to_dict())
-        logger.warning("Room %s Pi offline alert created (%.0fs gap)", room_id, elapsed_seconds)
+        logger.warning("Room %s ESP32 offline alert created (%.0fs gap)", room_id, elapsed_seconds)
 
 
 def process_room_online(app, room_id):
     """
-    Called by the heartbeat checker when a Pi that was previously silent resumes
+    Called by the heartbeat checker when an ESP32 that was previously silent resumes
     sending heartbeats. Auto-resolves any open offline alert for that room.
     """
     with app.app_context():
@@ -191,4 +191,4 @@ def process_room_online(app, room_id):
             open_alert.resolved_at = datetime.utcnow()
             db.session.commit()
             socketio.emit("alert_resolved", {"id": f"AL-{open_alert.id:04d}"})
-            logger.info("Room %s Pi back online — offline alert resolved", room_id)
+            logger.info("Room %s ESP32 back online — offline alert resolved", room_id)

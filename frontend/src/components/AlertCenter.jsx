@@ -3,7 +3,7 @@ import { fetchAlerts, acknowledgeAlert, resolveAlert } from "../api";
 import { useSocket } from "../hooks/useSocket";
 import { useAuth } from "../auth/AuthContext";
 
-const SEVERITY_COLOR = { Critical: "#ef4444", Warning: "#f59e0b", Info: "#3b82f6" };
+const SEVERITY_COLOR = { Critical: "#ef4444", Warning: "#f59e0b" };
 const STATUS_COLOR   = { open: "#ef4444", acknowledged: "#f59e0b", resolved: "#22c55e" };
 const capitalize = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 
@@ -204,7 +204,6 @@ export default function AlertCenter() {
             <option value="">All Severities</option>
             <option value="Critical">Critical</option>
             <option value="Warning">Warning</option>
-            <option value="Info">Info</option>
           </select>
 
           {/* Room search */}

@@ -26,7 +26,7 @@
 
 FuseGuard monitors the electrical distribution board (fuse box) in every hotel room 24 hours a day, 7 days a week.
 
-A small device (Raspberry Pi) is installed next to each room's fuse box. When a Miniature Circuit Breaker (MCB) trips — cutting power to the air conditioner, lights, sockets, or other circuits — FuseGuard immediately detects the change and sends an alert to the dashboard, so maintenance staff can respond without waiting for a guest complaint.
+A small device (ESP32) is installed next to each room's fuse box. When a Miniature Circuit Breaker (MCB) trips — cutting power to the air conditioner, lights, sockets, or other circuits — FuseGuard immediately detects the change and sends an alert to the dashboard, so maintenance staff can respond without waiting for a guest complaint.
 
 **Key benefits:**
 - Instant alerts when a breaker trips, before guests call the front desk
@@ -94,7 +94,7 @@ The Dashboard is the first page you see after logging in.
 | Total Rooms | Number of monitored rooms in the system |
 | Active Alerts | Open or acknowledged alerts requiring attention |
 | Tripped Breakers | Rooms currently reporting at least one tripped circuit |
-| Online Rooms | Pi devices successfully reporting in |
+| Online Rooms | ESP32 devices successfully reporting in |
 
 **Alert badge:** If there are active alerts, a red number badge appears on the **Alerts** button in the top navigation bar. This updates in real-time — no need to refresh.
 
@@ -190,7 +190,7 @@ Each MCB is shown as a card:
 - **Green glowing dot** = ON (circuit active)
 - **Red glowing dot** = TRIPPED (circuit off, needs attention)
 
-The breaker panel updates automatically in real-time when the Pi reports a change.
+The breaker panel updates automatically in real-time when the ESP32 reports a change.
 
 ### Open Alerts Sidebar
 
@@ -302,11 +302,11 @@ Click **Delete** on any row, then confirm. You cannot delete your own account.
 | Setting | Description |
 |---------|-------------|
 | Hotel Name | Name shown in reports and exports |
-| Trip Alert Severity | Default severity level assigned to new trip alerts (Critical / Warning / Info) |
+| Trip Alert Severity | Default severity level assigned to new trip alerts (Critical / Warning) |
 | Auto-Resolve on Breaker Reset | When enabled, alerts are automatically resolved when a tripped breaker resets to ON |
 | Alert Repeat (minutes) | If set, re-alerts after this many minutes if an alert stays open (0 = disabled) |
-| Heartbeat Timeout (seconds) | How long before a silent Pi triggers a "Room Node Offline" alert (default: 60) |
-| Offline Alert Enabled | Toggle whether Pi offline events create alerts |
+| Heartbeat Timeout (seconds) | How long before a silent ESP32 triggers a "Room Node Offline" alert (default: 60) |
+| Offline Alert Enabled | Toggle whether ESP32 offline events create alerts |
 
 ### System Info
 
@@ -336,17 +336,17 @@ An emergency button to resolve **all** open alerts system-wide. Use with caution
 
 ### Room Node Offline Alert (Warning)
 
-This alert means the Raspberry Pi in that room has stopped sending data.
+This alert means the ESP32 in that room has stopped sending data.
 
 1. Check the Alert Center for the affected room.
 2. Acknowledge the alert.
 3. Visit the room and check:
-   - Is the Pi powered on? (LED lights should be visible)
+   - Is the ESP32 powered on? (LED lights should be visible)
    - Is the hotel Wi-Fi reachable from that room?
-   - Has the Pi rebooted? (it will reconnect automatically within ~60 seconds)
-4. If the Pi is off, check the USB power supply.
-5. Once the Pi reconnects and sends a heartbeat, the alert resolves automatically.
-6. If the Pi cannot reconnect, contact the system administrator.
+   - Has the ESP32 rebooted? (it will reconnect automatically within ~60 seconds)
+4. If the ESP32 is off, check the USB power supply.
+5. Once the ESP32 reconnects and sends a heartbeat, the alert resolves automatically.
+6. If the ESP32 cannot reconnect, contact the system administrator.
 
 ---
 

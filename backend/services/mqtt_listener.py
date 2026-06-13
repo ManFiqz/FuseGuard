@@ -2,9 +2,9 @@
 Subscribes to the MQTT broker and routes incoming messages to alert_engine.
 Runs in a daemon thread — starts automatically when MQTT_BROKER_HOST is set.
 
-Expected topic structure (published by the Raspberry Pi):
+Expected topic structure (published by the ESP32):
   fuseguard/rooms/{room_id}/breakers  →  {"B1":"ON","B2":"TRIPPED","ts":1234567890}
-  fuseguard/rooms/{room_id}/heartbeat →  {"pi_id":"pi-101","uptime_s":86400,"ts":...}
+  fuseguard/rooms/{room_id}/heartbeat →  {"pi_id":"esp32-101","uptime_s":86400,"ts":...}
 """
 
 import json

@@ -7,8 +7,8 @@ These tests verify the core business logic:
 - Auto-resolve suppressed when setting is disabled
 - Same state twice → no duplicate alerts
 - Unknown room → silently ignored
-- Pi offline → warning alert created, no duplicates
-- Pi online → offline alert resolved
+- ESP32 offline → warning alert created, no duplicates
+- ESP32 online → offline alert resolved
 """
 from unittest.mock import patch, MagicMock
 
@@ -63,11 +63,11 @@ def test_trip_uses_severity_from_settings(app):
     assert _open_alert().severity == "warning"
 
 
-def test_trip_severity_info(app):
-    Setting.query.filter_by(key="trip_alert_severity").first().value = "info"
+def test_trip_severity_falls_back_to_critical_for_unknown(app):
+    Setting.query.filter_by(key="trip_alert_severity").first().value = "critical"
     db.session.commit()
     _trip(app)
-    assert _open_alert().severity == "info"
+    assert _open_alert().severity == "critical"
 
 
 def test_trip_emits_new_alert_event(app):

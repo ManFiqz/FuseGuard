@@ -316,7 +316,7 @@ Log out. Log in as `desk@hotel.com`.
 
 ## Quick Reference — Simulator Commands
 
-Run these from PowerShell to simulate Pi events without real hardware:
+Run these from PowerShell to simulate ESP32 events without real hardware:
 
 ```powershell
 # Trip a breaker

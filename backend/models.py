@@ -87,7 +87,7 @@ class Alert(db.Model):
     room_id = db.Column(db.String(10), db.ForeignKey("rooms.id"), nullable=False)
     # Which breaker triggered this alert (nullable for manual/system alerts)
     breaker_label = db.Column(db.String(20))
-    severity = db.Column(db.String(10), nullable=False)   # info | warning | critical
+    severity = db.Column(db.String(10), nullable=False)   # warning | critical
     title = db.Column(db.String(200), nullable=False)
     summary = db.Column(db.Text)
     status = db.Column(db.String(20), nullable=False, default="open")  # open | acknowledged | resolved

@@ -109,7 +109,6 @@ export default function Settings() {
             >
               <option value="critical">Critical</option>
               <option value="warning">Warning</option>
-              <option value="info">Info</option>
             </select>
           </div>
 
@@ -142,7 +141,7 @@ export default function Settings() {
           <div className="settings-row">
             <div>
               <div className="settings-label">Heartbeat Timeout (seconds)</div>
-              <div className="settings-hint">Seconds before a Pi is considered offline if no heartbeat received</div>
+              <div className="settings-hint">Seconds before an ESP32 is considered offline if no heartbeat received</div>
             </div>
             <input
               className="settings-input settings-input--sm"
@@ -154,8 +153,8 @@ export default function Settings() {
 
           <div className="settings-row">
             <div>
-              <div className="settings-label">Alert on Pi Offline</div>
-              <div className="settings-hint">Create an alert when a room's Pi stops sending heartbeats</div>
+              <div className="settings-label">Alert on ESP32 Offline</div>
+              <div className="settings-hint">Create an alert when a room's ESP32 stops sending heartbeats</div>
             </div>
             <Toggle value={form.offline_alert_enabled} onChange={(v) => set("offline_alert_enabled", v)} />
           </div>

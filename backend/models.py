@@ -142,3 +142,81 @@ class Setting(db.Model):
     key = db.Column(db.String(100), primary_key=True)
     value = db.Column(db.Text)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class IncidentReport(db.Model):
+    __tablename__ = "incident_reports"
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    alert_id = db.Column(db.Integer, db.ForeignKey("alerts.id"), nullable=False, unique=True)
+    room_id = db.Column(db.String(10), db.ForeignKey("rooms.id"), nullable=False)
+    breaker_label = db.Column(db.String(20))
+
+    # Root-cause classification — mirrors common electrical-incident report taxonomies
+    # overload | short_circuit | ground_fault | equipment_failure | water_moisture |
+    # wear_and_tear | external_power_event | human_error | unknown | other
+    cause_category = db.Column(db.String(40), nullable=False)
+    cause_detail = db.Column(db.Text)
+
+    # Core narrative sections, modeled on real incident report structure
+    narrative = db.Column(db.Text, nullable=False)          # what happened, in sequence
+    actions_taken = db.Column(db.Text, nullable=False)      # corrective steps performed
+    parts_used = db.Column(db.Text)                         # replaced/repaired components
+    safety_observations = db.Column(db.Text)                # hazards found/mitigated
+    recommendations = db.Column(db.Text)                    # follow-up / preventive action
+
+    # Guest/operational impact
+    guest_impact = db.Column(db.Boolean, default=False)
+    guest_impact_notes = db.Column(db.Text)
+
+    # Downtime tracking — useful for MTTR-style reporting
+    downtime_minutes = db.Column(db.Integer)
+
+    # JSON-encoded array of uploaded photo filenames, e.g. '["abc123.jpg"]'
+    photos = db.Column(db.Text, default="[]")
+
+    submitted_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    submitted_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # pending_review | approved | rejected
+    status = db.Column(db.String(20), nullable=False, default="pending_review")
+    reviewed_by = db.Column(db.Integer, db.ForeignKey("users.id"))
+    reviewed_at = db.Column(db.DateTime)
+    review_notes = db.Column(db.Text)
+
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    alert = db.relationship("Alert", backref=db.backref("incident_report", uselist=False))
+    submitter = db.relationship("User", foreign_keys=[submitted_by])
+    reviewer = db.relationship("User", foreign_keys=[reviewed_by])
+
+    def to_dict(self):
+        import json
+        try:
+            photo_list = json.loads(self.photos or "[]")
+        except (ValueError, TypeError):
+            photo_list = []
+        return {
+            "id": self.id,
+            "alertId": f"AL-{self.alert_id:04d}",
+            "room": self.room_id,
+            "breaker": self.breaker_label,
+            "causeCategory": self.cause_category,
+            "causeDetail": self.cause_detail,
+            "narrative": self.narrative,
+            "actionsTaken": self.actions_taken,
+            "partsUsed": self.parts_used,
+            "safetyObservations": self.safety_observations,
+            "recommendations": self.recommendations,
+            "guestImpact": self.guest_impact,
+            "guestImpactNotes": self.guest_impact_notes,
+            "downtimeMinutes": self.downtime_minutes,
+            "photos": photo_list,
+            "submittedBy": self.submitter.name if self.submitter else None,
+            "submittedById": self.submitted_by,
+            "submittedAt": _time_ago(self.submitted_at),
+            "status": self.status,
+            "reviewedBy": self.reviewer.name if self.reviewer else None,
+            "reviewedAt": _time_ago(self.reviewed_at) if self.reviewed_at else None,
+            "reviewNotes": self.review_notes,
+        }

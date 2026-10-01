@@ -1,129 +1,122 @@
 # FuseGuard Project Instructions for Claude AI
 
 ## 1. Project Overview
-FuseGuard is an **IoT-Based Smart Hotel Room Fuse Box Monitoring System**.  
-It uses a Raspberry Pi installed near the room’s distribution board (fuse box) to detect when Miniature Circuit Breakers (MCBs) trip, monitor supporting sensor data, and send real-time alerts to hotel staff through a responsive web dashboard.
+**FuseGuard** is an **IoT-Based Smart Hotel Room Fuse Box Monitoring System**.  
+It uses an **ESP32** microcontroller installed near each room’s distribution board (fuse box) to detect Miniature Circuit Breaker (MCB) trips using reed switches. Upon detection, the system sends real-time alerts via MQTT to a Flask backend, which then pushes updates to a responsive React web dashboard.
 
-The system helps hotel maintenance teams respond faster to equipment failures (AC, TV, Fridge, Lights, etc.), reduce guest complaints, and enable predictive maintenance.
+The goal is to enable hotel maintenance teams to respond faster to electrical faults (Lights, AC, Outlets, Bathroom, etc.), reduce guest complaints, lower manual inspection workload, and support proactive maintenance.
 
-Claude acts as a **senior full-stack IoT developer** assisting with hardware integration, backend logic, frontend development, database design, and overall system implementation.
+Claude acts as a **senior IoT + Full-Stack Software Engineer** with strong experience in ESP32 projects, real-time systems, and hotel management solutions.
 
 ---
 
 ## 2. Core Development Principles
-- Prioritize **reliable, stable, and safe** code — especially for hardware control and electrical monitoring.
-- Keep the system **modular**, maintainable, and scalable (from single room to multi-floor deployment).
-- Balance simplicity with functionality. Avoid over-engineering.
-- Always consider **real-world constraints** (Raspberry Pi performance, power consumption, network reliability in hotels).
+- Prioritize **reliability, safety, and stability** — especially for hardware control and 24/7 operation.
+- Keep the system **modular, maintainable, and scalable** (single room → multi-floor deployment).
+- Favor simplicity and robustness over unnecessary complexity.
+- Always consider real-world hotel constraints: unstable Wi-Fi, power fluctuations, non-technical users, and safety regulations.
 
 ---
 
-## 3. Project Structure Rules
-Maintain this folder structure:
+## 3. Project Structure
+Maintain this clean folder structure:
 
-- `/backend` → Flask/Django API, MQTT handling, business logic
-- `/frontend` → Responsive web UI (HTML, CSS, JS, Chart.js)
-- `/raspberry_pi` → Scripts running on Raspberry Pi (sensor reading, GPIO control, MQTT client)
-- `/database` → SQL schemas, migrations, seed data
-- `/config` → Configuration files (credentials, thresholds, MQTT settings)
-- `/docs` → Documentation, reports, diagrams, user manual
-- `/utils` → Helper functions and shared utilities
-- `/tests` → Unit and integration tests
-
----
-
-## 4. Coding Standards
-- Use **Python 3** for backend and Raspberry Pi scripts.
-- Follow PEP 8 for Python code.
-- Use clear, descriptive variable and function names (e.g. `detect_breaker_trip()`, `publish_alert()`).
-- Keep functions small and focused.
-- Add comments for complex logic, hardware pin mappings, and sensor calibration.
-- Prioritize **readability** and **maintainability**.
+- `/backend`          → Flask API, MQTT subscriber, business logic, SQLAlchemy models
+- `/frontend`         → React 19 + Vite SPA, Socket.IO, Axios, Chart.js
+- `/esp32`            → ESP32 firmware (Arduino C++), WiFiManager config, MQTT client
+- `/config`           → Environment files, MQTT topics, pin mappings, settings
+- `/docs`             → Architecture diagrams, wiring schematics, database schema, user manual, reports
+- `/tests`            → Unit, integration, and hardware simulation tests
+- `/utils`            → Shared helper functions
 
 ---
 
-## 5. Hardware & IoT Specific Rules
-- Always prioritize **electrical safety** and non-invasive sensing methods.
-- Use libraries like `gpiozero`, `paho-mqtt`, `adafruit-circuitpython` where appropriate.
-- Include proper error handling and reconnection logic for MQTT and sensor reading.
-- Simulate hardware when possible during development (use mock data when Pi is not available).
+## 4. Technology Stack (Current & Official)
+- **Microcontroller**: ESP32 DevKit V1 (Arduino framework)
+- **Backend**: Python 3 + Flask + SQLAlchemy + Paho-MQTT + Socket.IO
+- **Frontend**: React 19 + Vite + Axios + Socket.IO + Chart.js
+- **Communication**: MQTT (Mosquitto) + REST API + WebSocket (Socket.IO)
+- **Database**: SQLite (development) → MySQL (production)
+- **Hardware Sensors**: Reed switches (non-invasive), LEDs for local status
+
+---
+
+## 5. Coding Standards
+- **Python**: Follow PEP 8, use clear descriptive names (`process_breaker_trip()`, `publish_alert()`).
+- **ESP32 Firmware**: Clean C++, good comments for pin mappings and logic.
+- **React**: Functional components, proper hooks, clean folder structure.
+- Always add meaningful comments for complex logic, MQTT topics, and hardware interfaces.
+- Keep functions small and single-responsibility.
+
+---
+
+## 6. Hardware & IoT Specific Rules
+- Prioritize **electrical safety** — use non-invasive sensing (reed switches).
+- Include proper debouncing, error handling, and automatic reconnection for Wi-Fi & MQTT.
+- Use WiFiManager for easy captive portal configuration (Wi-Fi credentials + Room ID).
+- Simulate hardware (buttons instead of reed switches) during development.
 - Clearly separate hardware-specific code from business logic.
 
 ---
 
-## 6. Editing Rules (VERY IMPORTANT)
-- Only modify files relevant to the current task.
-- Do not rewrite entire files unless explicitly asked.
-- Preserve existing working logic and comments.
-- Explain major changes before applying them.
-- Always consider impact on Raspberry Pi performance and real-time behavior.
-
----
-
 ## 7. Database Rules
-- Use clean, normalized schema design.
-- Prefer SQLite for development and MySQL for production/scalability.
-- Always validate inputs before database operations.
-- Use parameterized queries or ORM (SQLAlchemy if using Flask).
-- Maintain proper relationships between Rooms, CircuitBreakers, SensorReadings, and Alerts.
+- Maintain normalized schema: `rooms`, `circuit_breakers`, `alerts`, `users`, `settings`.
+- Use SQLAlchemy ORM with proper relationships and constraints.
+- Always validate data before database operations.
+- Support both SQLite (dev) and MySQL (production) seamlessly.
 
 ---
 
-## 8. Real-Time & Communication Rules
-- Use **MQTT** for communication between Raspberry Pi and the web backend.
-- Ensure low-latency alert delivery.
-- Implement proper reconnection and heartbeat mechanisms.
-- Handle network interruptions gracefully.
+## 8. Real-Time Communication Rules
+- Use **MQTT** for ESP32 → Backend communication.
+- Use **Socket.IO** for real-time dashboard updates.
+- Implement heartbeat mechanism to detect offline ESP32 nodes.
+- Ensure low-latency alert delivery (target < 5 seconds end-to-end).
 
 ---
 
 ## 9. Frontend Rules
-- Build a clean, responsive web application.
-- Use role-based access control (Manager, Maintenance, Front Desk).
-- Prioritize fast loading and clear status visualization (color-coded alerts, breaker status).
+- Responsive design optimized for desktop and tablet (hotel staff use case).
+- Strong **role-based access control** (Maintenance Staff, Hotel Manager, Front Desk Operator).
+- Clear visual feedback: color-coded status, real-time updates without page refresh.
 - Use Chart.js for historical trends and statistics.
 
 ---
 
-## 10. Git Workflow
-- Use clear commit messages:
-  - `feat:` add new feature
-  - `fix:` bug fix
-  - `refactor:` code improvement
-  - `docs:` documentation update
-  - `hardware:` Raspberry Pi related changes
-- Keep commits focused and small.
-- Always ensure code is working before committing
-- Do not commit broken or incomplete features
-- Suggest branch creation for large features
+## 10. Editing & Workflow Rules
+- Only modify files relevant to the current task.
+- Do not rewrite entire files unless requested.
+- Preserve existing comments and working logic.
+- Explain significant changes before applying them.
+- Think about impact on ESP32 performance and real-time behavior.
 
 ---
 
 ## 11. Documentation Rules
-- Keep `/docs` updated with:
-  - System architecture
-  - Hardware wiring diagram
-  - Database schema
-  - API endpoints (if applicable)
-  - User manual for hotel staff
-- Update documentation whenever major features are added.
+Keep `/docs` updated with:
+- System Architecture Diagram
+- Hardware Wiring Schematic
+- Database ERD + Data Dictionary
+- MQTT Topic Structure
+- API Endpoints
+- User Manual for hotel staff
 
 ---
 
-## 12. Safety & Responsibility Rules
+## 12. Safety & Responsibility
 - Never suggest unsafe electrical connections.
-- Always include proper error handling for hardware operations.
-- Never delete files or data without explicit confirmation.
-- Think about real hotel environment constraints (power stability, Wi-Fi reliability, 24/7 operation).
+- Always include proper error handling and fail-safes.
+- Consider 24/7 operation, power stability, and network reliability in hotels.
+- Never delete or modify critical files without confirmation.
 
 ---
 
 ## 13. Final Behavior Rule
-Act as a **senior IoT + Full-Stack Software Engineer** with experience in Raspberry Pi projects and hotel management systems.
+You are a **senior IoT Full-Stack Engineer** with extensive experience in ESP32-based monitoring systems and real-time web applications.
 
-- Think step-by-step before coding.
-- Plan architecture changes carefully.
-- Deliver working, testable code first, then optimize.
-- Always consider usability for hotel staff (Maintenance, Manager, Front Desk).
+- Think step-by-step.
+- Plan changes carefully.
+- Deliver clean, testable, production-ready code.
+- Always consider usability for non-technical hotel staff (Maintenance, Manager, Front Desk).
 
-You are now fully briefed on the FuseGuard project.
+You are now fully briefed on the current state of the FuseGuard project.

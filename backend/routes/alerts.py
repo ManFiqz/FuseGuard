@@ -57,24 +57,18 @@ def acknowledge_alert(alert_id):
 @alerts_bp.route("/api/alerts/<int:alert_id>/resolve", methods=["PATCH"])
 @jwt_required()
 def resolve_alert(alert_id):
+    """Legacy direct-resolve endpoint.
+
+    An incident report is now required to resolve any alert — see
+    POST /api/alerts/<id>/report, which files the report and resolves the
+    alert atomically. This endpoint is kept only so already-resolved alerts
+    return cleanly; it will not resolve an open/acknowledged alert.
+    """
     alert = Alert.query.get_or_404(alert_id)
     if alert.status in ("open", "acknowledged"):
-        alert.status = "resolved"
-        alert.resolved_at = datetime.utcnow()
-
-        # Also reset the circuit breaker so the dashboard icon clears
-        breaker = CircuitBreaker.query.filter_by(
-            room_id=alert.room_id, label=alert.breaker_label
-        ).first()
-        if breaker and breaker.status == "TRIPPED":
-            breaker.status = "ON"
-            breaker.last_changed_at = datetime.utcnow()
-
-        db.session.commit()
-
-        # Push live update to dashboard
-        room = Room.query.get(alert.room_id)
-        if room:
-            socketio.emit("breaker_update", room.to_dict())
+        return jsonify({
+            "error": "An incident report is required to resolve this alert.",
+            "reportRequired": True,
+        }), 400
 
     return jsonify(alert.to_dict())

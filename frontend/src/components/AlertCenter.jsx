@@ -1,7 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
-import { fetchAlerts, acknowledgeAlert, resolveAlert } from "../api";
+import { fetchAlerts, acknowledgeAlert } from "../api";
 import { useSocket } from "../hooks/useSocket";
 import { useAuth } from "../auth/AuthContext";
+import IncidentReportForm from "./IncidentReportForm";
 
 const SEVERITY_COLOR = { Critical: "#ef4444", Warning: "#f59e0b" };
 const STATUS_COLOR   = { open: "#ef4444", acknowledged: "#f59e0b", resolved: "#22c55e" };
@@ -57,7 +58,7 @@ function AlertRow({ a, selected, onSelect, onAcknowledge, onResolve, readOnly })
               style={{ fontSize: 11, padding: "3px 8px", background: "rgba(34,197,94,0.15)", color: "#4ade80", border: "1px solid rgba(34,197,94,0.3)" }}
               onClick={e => { e.stopPropagation(); onResolve(); }}
             >
-              Resolve
+              File Report
             </button>
           </div>
         )}
@@ -77,6 +78,7 @@ export default function AlertCenter() {
   const [statusTab,   setStatusTab]   = useState("open");
   const [severity,    setSeverity]    = useState("");
   const [roomSearch,  setRoomSearch]  = useState("");
+  const [reportAlert, setReportAlert] = useState(null); // alert currently being resolved via report
 
   // Fetch all alerts once; filter client-side
   useEffect(() => {
@@ -122,16 +124,14 @@ export default function AlertCenter() {
     }
   }
 
-  async function handleResolve(alert) {
+  function openReport(alert) {
     setActionError("");
-    try {
-      const numId = parseInt(alert.id.replace("AL-", ""), 10);
-      const updated = await resolveAlert(numId);
-      setAlerts(prev => prev.map(a => a.id === alert.id ? updated : a));
-      if (selected?.id === alert.id) setSelected(updated);
-    } catch {
-      setActionError("Could not resolve alert.");
-    }
+    setReportAlert(alert);
+  }
+
+  function handleReportSubmitted(updatedAlert) {
+    setAlerts(prev => prev.map(a => a.id === updatedAlert.id ? updatedAlert : a));
+    if (selected?.id === updatedAlert.id) setSelected(updatedAlert);
   }
 
   async function handleAcknowledgeAll() {
@@ -236,7 +236,7 @@ export default function AlertCenter() {
                   selected={selected?.id === a.id}
                   onSelect={() => setSelected(a)}
                   onAcknowledge={() => handleAcknowledge(a)}
-                  onResolve={() => handleResolve(a)}
+                  onResolve={() => openReport(a)}
                   readOnly={readOnly}
                 />
               ))
@@ -311,9 +311,9 @@ export default function AlertCenter() {
                   <button
                     className="btn"
                     style={{ fontSize: 12, background: "rgba(34,197,94,0.15)", color: "#4ade80", border: "1px solid rgba(34,197,94,0.3)" }}
-                    onClick={() => handleResolve(selected)}
+                    onClick={() => openReport(selected)}
                   >
-                    Mark Resolved
+                    File Report &amp; Resolve
                   </button>
                 )}
                 <button className="btn btn-secondary" style={{ fontSize: 12 }} onClick={() => setSelected(null)}>
@@ -324,6 +324,14 @@ export default function AlertCenter() {
           )}
         </div>
       </aside>
+
+      {reportAlert && (
+        <IncidentReportForm
+          alert={reportAlert}
+          onClose={() => setReportAlert(null)}
+          onSubmitted={handleReportSubmitted}
+        />
+      )}
     </div>
   );
 }

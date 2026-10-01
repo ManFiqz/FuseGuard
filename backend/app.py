@@ -26,12 +26,14 @@ def create_app():
     from routes.reports import reports_bp
     from routes.settings import settings_bp
     from routes.staff import staff_bp
+    from routes.incidents import incidents_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(rooms_bp)
     app.register_blueprint(alerts_bp)
     app.register_blueprint(reports_bp)
     app.register_blueprint(settings_bp)
     app.register_blueprint(staff_bp)
+    app.register_blueprint(incidents_bp)
 
     # Dev-only simulate endpoint
     if app.config.get("DEBUG"):
@@ -52,6 +54,15 @@ def create_app():
     except Exception:
         pass
 
+    # Auto-migrate: create incident_reports table if it doesn't exist yet
+    try:
+        with app.app_context():
+            inspector = sa_inspect(db.engine)
+            if "incident_reports" not in inspector.get_table_names():
+                db.create_all()
+    except Exception:
+        pass
+
     return app
 
 
@@ -66,4 +77,4 @@ if __name__ == "__main__":
     AlertRepeater(app).start()
 
     # use_reloader=False prevents two processes starting with the same MQTT client ID
-    socketio.run(app, port=5000, debug=True, use_reloader=False, allow_unsafe_werkzeug=True)
+    socketio.run(app, host="0.0.0.0", port=5000, debug=True, use_reloader=False, allow_unsafe_werkzeug=True)

@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { fetchSettings, saveSettings, fetchSystemInfo, resolveAllAlerts } from "../api";
+import { fetchSettings, saveSettings, fetchSystemInfo } from "../api";
 
 const DEFAULTS = {
   hotel_name:                "FuseGuard Hotel",
   trip_alert_severity:       "critical",
-  auto_resolve_on_reset:     "true",
   alert_repeat_minutes:      "0",
   heartbeat_timeout_seconds: "60",
   offline_alert_enabled:     "true",
@@ -34,8 +33,6 @@ export default function Settings() {
   const [form,    setForm]    = useState(DEFAULTS);
   const [info,    setInfo]    = useState(null);
   const [status,  setStatus]  = useState("idle"); // idle | saving | saved | error
-  const [confirm, setConfirm] = useState(false);
-  const [resolving, setResolving] = useState(false);
 
   useEffect(() => {
     fetchSettings()
@@ -59,20 +56,6 @@ export default function Settings() {
       setTimeout(() => setStatus("idle"), 2500);
     } catch {
       setStatus("error");
-    }
-  }
-
-  async function handleResolveAll() {
-    setResolving(true);
-    try {
-      const { resolved } = await resolveAllAlerts();
-      setConfirm(false);
-      setInfo((i) => i ? { ...i, open_alerts: 0, tripped_now: i.tripped_now } : i);
-      alert(`${resolved} alert(s) resolved.`);
-    } catch {
-      alert("Failed to resolve alerts.");
-    } finally {
-      setResolving(false);
     }
   }
 
@@ -110,14 +93,6 @@ export default function Settings() {
               <option value="critical">Critical</option>
               <option value="warning">Warning</option>
             </select>
-          </div>
-
-          <div className="settings-row">
-            <div>
-              <div className="settings-label">Auto-Resolve on Reset</div>
-              <div className="settings-hint">Resolve alert automatically when breaker resets to ON</div>
-            </div>
-            <Toggle value={form.auto_resolve_on_reset} onChange={(v) => set("auto_resolve_on_reset", v)} />
           </div>
 
           <div className="settings-row">
@@ -196,44 +171,6 @@ export default function Settings() {
         </button>
         {status === "saved" && <span style={{ color: "#7ed957", fontSize: 13 }}>Settings saved</span>}
         {status === "error" && <span style={{ color: "#e74c3c", fontSize: 13 }}>Save failed — check connection</span>}
-      </div>
-
-      {/* ── Danger Zone ──────────────────────────────────────────────────── */}
-      <div className="card settings-card" style={{ maxWidth: 900, marginTop: 20, borderColor: "rgba(231,76,60,0.25)", border: "1px solid rgba(231,76,60,0.25)" }}>
-        <h4 className="settings-section-title" style={{ color: "#e74c3c" }}>Danger Zone</h4>
-        <p className="muted" style={{ marginBottom: 12 }}>
-          These actions are immediate and cannot be undone. Manager access only.
-        </p>
-        {!confirm ? (
-          <button
-            className="btn"
-            style={{ background: "rgba(179,51,51,0.85)" }}
-            onClick={() => setConfirm(true)}
-          >
-            Resolve All Open Alerts
-          </button>
-        ) : (
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <span style={{ color: "#f39c12", fontSize: 13 }}>
-              This will mark every open alert as resolved. Confirm?
-            </span>
-            <button
-              className="btn"
-              style={{ background: "rgba(179,51,51,0.85)" }}
-              onClick={handleResolveAll}
-              disabled={resolving}
-            >
-              {resolving ? "Resolving…" : "Yes, Resolve All"}
-            </button>
-            <button
-              className="btn"
-              style={{ background: "#2a3a4a" }}
-              onClick={() => setConfirm(false)}
-            >
-              Cancel
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

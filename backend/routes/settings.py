@@ -11,7 +11,6 @@ settings_bp = Blueprint("settings", __name__)
 ALLOWED_KEYS = {
     "hotel_name",
     "trip_alert_severity",
-    "auto_resolve_on_reset",
     "alert_repeat_minutes",
     "heartbeat_timeout_seconds",
     "offline_alert_enabled",
@@ -60,21 +59,3 @@ def system_info():
         "tripped_now":    tripped,
         "open_alerts":    open_alerts,
     })
-
-
-@settings_bp.route("/api/settings/resolve-all", methods=["POST"])
-@jwt_required()
-@require_role("manager")
-def resolve_all():
-    """Bulk-resolve every open/acknowledged alert (manager danger zone)."""
-    now = datetime.utcnow()
-    updated = (
-        Alert.query
-        .filter(Alert.status.in_(["open", "acknowledged"]))
-        .all()
-    )
-    for a in updated:
-        a.status = "resolved"
-        a.resolved_at = now
-    db.session.commit()
-    return jsonify({"resolved": len(updated)})

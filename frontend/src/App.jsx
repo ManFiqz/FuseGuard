@@ -13,6 +13,7 @@ import Reports from "./components/Reports";
 import Settings from "./components/Settings";
 import Staff from "./components/Staff";
 import RoomManagement from "./components/RoomManagement";
+import IncidentReports from "./components/IncidentReports";
 
 function NotFound() {
   const navigate = useNavigate();
@@ -44,6 +45,11 @@ function AppShell() {
             } />
             <Route path="/alerts" element={<AlertCenter />} />
             <Route path="/reports" element={<Reports />} />
+            <Route path="/incident-reports" element={
+              <PrivateRoute roles={["manager"]}>
+                <IncidentReports />
+              </PrivateRoute>
+            } />
             <Route path="/settings" element={
               <PrivateRoute roles={["manager"]}>
                 <Settings />

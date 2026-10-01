@@ -71,8 +71,62 @@ export async function acknowledgeAlert(id) {
   return res.data;
 }
 
-export async function resolveAlert(id) {
-  const res = await API.patch(`/alerts/${id}/resolve`);
+// Note: alerts can no longer be resolved directly — every resolution must go
+// through submitIncidentReport below, which resolves the alert as part of
+// filing the report.
+
+// ── Incident reports ─────────────────────────────────────────────────────────
+
+export async function submitIncidentReport(alertId, payload) {
+  const res = await API.post(`/alerts/${alertId}/report`, payload);
+  return res.data;
+}
+
+export async function fetchIncidentReports({ status = "all", room = "" } = {}) {
+  const params = new URLSearchParams({ status });
+  if (room) params.append("room", room);
+  const res = await API.get(`/incident-reports?${params}`);
+  return res.data;
+}
+
+export async function fetchIncidentReport(id) {
+  const res = await API.get(`/incident-reports/${id}`);
+  return res.data;
+}
+
+export async function reviewIncidentReport(id, decision, notes = "") {
+  const res = await API.patch(`/incident-reports/${id}/review`, { decision, notes });
+  return res.data;
+}
+
+export async function uploadIncidentPhoto(id, file) {
+  const form = new FormData();
+  form.append("photo", file);
+  const res = await API.post(`/incident-reports/${id}/photos`, form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data;
+}
+
+export function incidentPhotoUrl(filename) {
+  const base = import.meta.env.VITE_API_BASE_URL || "/api";
+  return `${base}/incident-reports/photos/${filename}`;
+}
+
+export async function exportIncidentReportPdf(id, alertId) {
+  const res = await API.get(`/incident-reports/${id}/export`, { responseType: "blob" });
+  const url = URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `incident-report-${alertId || id}.pdf`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── Maintenance history ──────────────────────────────────────────────────────
+
+export async function fetchBreakerHistory(roomId, breakerLabel) {
+  const res = await API.get(`/rooms/${roomId}/breakers/${breakerLabel}/history`);
   return res.data;
 }
 
@@ -112,11 +166,6 @@ export async function saveSettings(patch) {
 
 export async function fetchSystemInfo() {
   const res = await API.get("/settings/system-info");
-  return res.data;
-}
-
-export async function resolveAllAlerts() {
-  const res = await API.post("/settings/resolve-all");
   return res.data;
 }
 

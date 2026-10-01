@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from werkzeug.security import generate_password_hash
 from app import create_app
 from extensions import db
-from models import Room, CircuitBreaker, Alert, User, Setting
+from models import Room, CircuitBreaker, Alert, User, Setting, IncidentReport
 
 
 # ── Hotel layout: floor → list of room IDs ────────────────────────────────────
@@ -43,7 +43,6 @@ DEMO_TRIPS = {
 DEFAULT_SETTINGS = {
     "hotel_name":                "FuseGuard Hotel",
     "trip_alert_severity":       "critical",
-    "auto_resolve_on_reset":     "false",
     "alert_repeat_minutes":      "0",
     "heartbeat_timeout_seconds": "60",
     "offline_alert_enabled":     "true",
@@ -56,6 +55,7 @@ def seed():
         db.create_all()
 
         # ── Clear existing data (order respects FK constraints) ────────────────
+        IncidentReport.query.delete()
         Alert.query.delete()
         CircuitBreaker.query.delete()
         Room.query.delete()
@@ -124,9 +124,213 @@ def seed():
         )
         db.session.add(admin)
 
+        # ── Default staff users ───────────────────────────────────────────────
+        staff_users = [
+            {
+                # example.com is reserved for documentation/testing (RFC 2606) —
+                # mail to this domain is never delivered, so seeded notification
+                # emails (e.g. report-rejected) can't accidentally reach a real
+                # person who happens to own ecah@gmail.com.
+                "name": "Ecah",
+                "email": "ecah@example.com",
+                "password": "tech123",
+                "role": "technician",
+                "floors": [1, 2, 3, 4],
+            },
+            {
+                "name": "Hana",
+                "email": "hana@example.com",
+                "password": "front123",
+                "role": "frontdesk",
+                "floors": [1, 2, 3, 4],
+            },
+        ]
+        staff_objs = {}
+        for s in staff_users:
+            user = User(
+                name=s["name"],
+                email=s["email"],
+                password_hash=generate_password_hash(s["password"]),
+                role=s["role"],
+                floor_assignments=json.dumps(s["floors"]),
+            )
+            db.session.add(user)
+            staff_objs[s["name"]] = user
+
         # ── Default system settings ───────────────────────────────────────────
         for key, value in DEFAULT_SETTINGS.items():
             db.session.add(Setting(key=key, value=value))
+
+        # Flush so admin/staff users and rooms/breakers get real IDs before we
+        # build incident reports that reference them via foreign keys.
+        db.session.flush()
+
+        technician = staff_objs["Ecah"]
+
+        # ── Past (resolved) alerts + incident reports ──────────────────────────
+        # These are NOT part of the 3 currently-open demo alerts above — they
+        # represent history so the Incident Reports page and the per-breaker
+        # maintenance history view both have realistic, varied content to show
+        # without any manual data entry.
+        past_incidents = [
+            # Room 102 / B1 has had 3 prior trips — lets the breaker history
+            # panel for 102/B1 show a real maintenance trend, and the room
+            # already has an *open* demo alert on the same breaker too.
+            {
+                "room_id": "102", "breaker_label": "B1",
+                "tripped_at": datetime.utcnow() - timedelta(days=30),
+                "cause_category": "overload",
+                "cause_detail": "Guest used two space heaters simultaneously.",
+                "narrative": "Breaker B1 in Room 102 tripped overnight. Front desk reported "
+                             "guest complaint of no power. Found two portable heaters plugged "
+                             "into the same circuit.",
+                "actions_taken": "Reset breaker, advised guest to use only one heater at a time, "
+                                  "left a courtesy notice in the room.",
+                "parts_used": None,
+                "safety_observations": "No signs of scorching or damage at the outlet.",
+                "recommendations": "Consider a dedicated circuit for room heaters on this floor.",
+                "guest_impact": True,
+                "guest_impact_notes": "Guest was without power for ~25 minutes overnight.",
+                "downtime_minutes": 25,
+                "status": "approved",
+                "review_notes": "Reasonable root cause, approved.",
+            },
+            {
+                "room_id": "102", "breaker_label": "B1",
+                "tripped_at": datetime.utcnow() - timedelta(days=14),
+                "cause_category": "wear_and_tear",
+                "cause_detail": "Breaker contacts showing early signs of wear.",
+                "narrative": "Same breaker tripped again under normal load (one heater, TV, "
+                             "lamp). No obvious overload this time.",
+                "actions_taken": "Reset breaker, tested with a multimeter — slightly elevated "
+                                  "resistance across the contacts. Flagged for replacement.",
+                "parts_used": None,
+                "safety_observations": "Breaker housing warm to the touch after reset.",
+                "recommendations": "Replace breaker B1 in Room 102 at next maintenance window.",
+                "guest_impact": False,
+                "guest_impact_notes": None,
+                "downtime_minutes": 15,
+                "status": "approved",
+                "review_notes": "Good catch — schedule replacement.",
+            },
+            {
+                "room_id": "102", "breaker_label": "B1",
+                "tripped_at": datetime.utcnow() - timedelta(days=3),
+                "cause_category": "equipment_failure",
+                "cause_detail": "Breaker confirmed faulty.",
+                "narrative": "Breaker B1 tripped within minutes of reset with no load attached, "
+                             "confirming the breaker itself has failed rather than the circuit.",
+                "actions_taken": "Swapped breaker B1 for a new unit from spares inventory. "
+                                  "Tested under load — holding steady.",
+                "parts_used": "1x 20A single-pole breaker (spares inventory)",
+                "safety_observations": "Old breaker removed and disposed of safely.",
+                "recommendations": "None — replacement resolved the issue.",
+                "guest_impact": True,
+                "guest_impact_notes": "Room was vacant during the repair, no guest impact.",
+                "downtime_minutes": 40,
+                "status": "pending_review",
+                "review_notes": None,
+            },
+            # Room 305 / B2 — single past incident, currently has an open alert too.
+            {
+                "room_id": "305", "breaker_label": "B2",
+                "tripped_at": datetime.utcnow() - timedelta(days=20),
+                "cause_category": "water_moisture",
+                "cause_detail": "Minor leak from the AC condensate line near the breaker box.",
+                "narrative": "AC unit's condensate drain was clogged, causing water to drip "
+                             "near the B2 circuit. Ground fault tripped the breaker.",
+                "actions_taken": "Cleared the condensate line, dried the area, reset the "
+                                  "breaker and confirmed AC was working normally.",
+                "parts_used": None,
+                "safety_observations": "No water reached any exposed wiring.",
+                "recommendations": "Add condensate line cleaning to quarterly AC maintenance.",
+                "guest_impact": True,
+                "guest_impact_notes": "Guest temporarily without AC for about an hour.",
+                "downtime_minutes": 60,
+                "status": "rejected",
+                "review_notes": "Please confirm with engineering whether the drain pan was also "
+                                 "inspected before resubmitting — resubmit with that detail.",
+            },
+            # Room 201 / B3 — a closed-out incident on a room with no current open alert,
+            # purely to add more variety/volume to the Incident Reports list.
+            {
+                "room_id": "201", "breaker_label": "B3",
+                "tripped_at": datetime.utcnow() - timedelta(days=45),
+                "cause_category": "short_circuit",
+                "cause_detail": "Guest's personal power strip had a damaged internal wire.",
+                "narrative": "Breaker B3 tripped immediately after a guest plugged in their own "
+                             "power strip. Inspection found a frayed wire inside the strip.",
+                "actions_taken": "Removed the faulty power strip, reset the breaker, confirmed "
+                                  "the room's own outlets were undamaged.",
+                "parts_used": None,
+                "safety_observations": "No damage to in-wall wiring or outlets.",
+                "recommendations": "Add a note to housekeeping to flag guest-brought power "
+                                    "strips during room checks.",
+                "guest_impact": True,
+                "guest_impact_notes": "Guest's strip was confiscated and a replacement offered.",
+                "downtime_minutes": 10,
+                "status": "approved",
+                "review_notes": "Approved, no further action needed.",
+            },
+            # Room 403 / B5 — another standalone incident for list variety.
+            {
+                "room_id": "403", "breaker_label": "B5",
+                "tripped_at": datetime.utcnow() - timedelta(days=60),
+                "cause_category": "human_error",
+                "cause_detail": "Maintenance staff left a kettle running unattended during repairs.",
+                "narrative": "During unrelated plumbing work in Room 403, a kettle plugged "
+                             "into the kitchen circuit was left running and overloaded B5.",
+                "actions_taken": "Unplugged the kettle, reset the breaker, briefed staff on "
+                                  "appliance safety during maintenance visits.",
+                "parts_used": None,
+                "safety_observations": "No equipment damage.",
+                "recommendations": "Remind maintenance staff not to leave appliances running "
+                                    "unattended.",
+                "guest_impact": False,
+                "guest_impact_notes": None,
+                "downtime_minutes": 8,
+                "status": "approved",
+                "review_notes": "Acknowledged, shared with the team.",
+            },
+        ]
+
+        for i, inc in enumerate(past_incidents):
+            alert = Alert(
+                room_id=inc["room_id"],
+                breaker_label=inc["breaker_label"],
+                severity="critical",
+                title="Breaker Tripped",
+                summary=f"Reed switch {inc['breaker_label']} opened in Room {inc['room_id']}. "
+                        f"Circuit is disconnected.",
+                status="resolved",
+                created_at=inc["tripped_at"],
+            )
+            db.session.add(alert)
+            db.session.flush()  # assign alert.id before linking the report
+
+            reviewed = inc["status"] != "pending_review"
+            report = IncidentReport(
+                alert_id=alert.id,
+                room_id=inc["room_id"],
+                breaker_label=inc["breaker_label"],
+                cause_category=inc["cause_category"],
+                cause_detail=inc["cause_detail"],
+                narrative=inc["narrative"],
+                actions_taken=inc["actions_taken"],
+                parts_used=inc["parts_used"],
+                safety_observations=inc["safety_observations"],
+                recommendations=inc["recommendations"],
+                guest_impact=inc["guest_impact"],
+                guest_impact_notes=inc["guest_impact_notes"],
+                downtime_minutes=inc["downtime_minutes"],
+                submitted_by=technician.id,
+                submitted_at=inc["tripped_at"] + timedelta(minutes=inc["downtime_minutes"] or 5),
+                status=inc["status"],
+                reviewed_by=admin.id if reviewed else None,
+                reviewed_at=(inc["tripped_at"] + timedelta(days=1)) if reviewed else None,
+                review_notes=inc["review_notes"],
+            )
+            db.session.add(report)
 
         db.session.commit()
 
@@ -134,9 +338,12 @@ def seed():
             f"Seed complete — "
             f"{sum(len(r) for r in HOTEL_LAYOUT.values())} rooms, "
             f"{sum(len(r) for r in HOTEL_LAYOUT.values()) * len(BREAKER_LABELS)} breakers, "
-            f"{len(demo_alerts)} open alerts."
+            f"{len(demo_alerts)} open alerts, "
+            f"{len(past_incidents)} resolved alerts with incident reports."
         )
-        print(f"Admin login  email: muhdaimanafiq@gmail.com  password: {default_password}")
+        print(f"Admin login      email: muhdaimanafiq@gmail.com  password: {default_password}")
+        for s in staff_users:
+            print(f"{s['role'].capitalize():<11} login  email: {s['email']}  password: {s['password']}")
 
 
 if __name__ == "__main__":

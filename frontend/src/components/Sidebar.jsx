@@ -27,6 +27,11 @@ export default function Sidebar() {
           </NavLink>
         )}
         {isManager && (
+          <NavLink to="/incident-reports" className={({ isActive }) => (isActive ? "active" : "")}>
+            Incident Reports
+          </NavLink>
+        )}
+        {isManager && (
           <NavLink to="/settings" className={({ isActive }) => (isActive ? "active" : "")}>
             Settings
           </NavLink>

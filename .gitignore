@@ -1,36 +1,93 @@
-# Python
+# ======================
+# Python / Backend
+# ======================
 backend/venv/
 backend/__pycache__/
 backend/**/__pycache__/
 backend/*.pyc
+backend/*.pyo
 backend/fuseguard_dev.db
+backend/fuseguard.db
 backend/instance/
-
-# Environment — never commit real credentials
 backend/.env
-raspberry_pi/.env
+backend/.env.*
 
-# Pi runtime artifacts
+# ======================
+# Raspberry Pi
+# ======================
 raspberry_pi/venv/
 raspberry_pi/__pycache__/
 raspberry_pi/**/__pycache__/
 raspberry_pi/*.pyc
+raspberry_pi/.env
 
-# Node
+# ======================
+# Node / Frontend
+# ======================
 frontend/node_modules/
 frontend/dist/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+
+# Root level node_modules (you have one)
 node_modules/
 package-lock.json
-package.json
 
-# Playwright verification artifacts (temp)
+# ======================
+# Mobile (Expo)
+# ======================
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/.env
+mobile/.env.local
+mobile/.env.*.local
+
+# ======================
+# ESP32
+# ======================
+esp32/.pio/
+esp32/.vscode/
+esp32/build/
+esp32/*.bin
+esp32/*.elf
+
+# ======================
+# Python cache & testing
+# ======================
+.pytest_cache/
+**/__pycache__/
+*.pyc
+
+# ======================
+# OS & Editor
+# ======================
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+*.log
+
+# ======================
+# Claude / AI
+# ======================
+.claude/
+memory/
+
+# ======================
+# Playwright / verification screenshots
+# ======================
 verify_*.png
 verify_*.js
+test-results/
+playwright-report/
 
-# Docs — reference and template files (not project output)
-docs/PSM report 1.0.pdf
-docs/Template PSM Report 2020 _v1.docx
-docs/reference report.docx
-
-# Claude auto-memory (local only)
-memory/
+# ======================
+# Large / temporary docs (optional – keep if you want them on GitHub)
+# ======================
+# docs/*.pdf
+# docs/*.docx

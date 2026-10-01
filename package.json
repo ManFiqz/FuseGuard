@@ -1,0 +1,28 @@
+{
+  "name": "fuseguard",
+  "version": "1.0.0",
+  "description": "",
+  "main": "verify_room_mgmt.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ManFiqz/FuseGuard.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ManFiqz/FuseGuard/issues"
+  },
+  "homepage": "https://github.com/ManFiqz/FuseGuard#readme",
+  "dependencies": {
+    "playwright": "^1.60.0"
+  }
+}

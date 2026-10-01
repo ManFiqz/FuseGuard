@@ -1,21 +1,25 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { fetchRoom, fetchAlerts, resolveAlert, fetchReportEvents } from "../api";
+import { fetchRoom, fetchAlerts, fetchReportEvents, fetchBreakerHistory } from "../api";
 import { useSocket } from "../hooks/useSocket";
 import { useAuth } from "../auth/AuthContext";
+import IncidentReportForm from "./IncidentReportForm";
 
 const STATUS_COLOR = { Normal: "#22c55e", Tripped: "#ef4444", Warning: "#f59e0b" };
 
-function BreakerCard({ breaker }) {
+function BreakerCard({ breaker, onClick, selected }) {
   const tripped = breaker.status === "TRIPPED";
   const color = tripped ? "#f87171" : "#4ade80";
   return (
-    <div style={{
-      width: 110, padding: "14px 10px", borderRadius: 8, textAlign: "center",
-      background: tripped ? "rgba(239,68,68,0.1)"  : "rgba(34,197,94,0.07)",
-      border:     `1px solid ${tripped ? "rgba(239,68,68,0.35)" : "rgba(34,197,94,0.25)"}`,
-      transition: "all 0.2s",
-    }}>
+    <div
+      onClick={onClick}
+      style={{
+        width: 110, padding: "14px 10px", borderRadius: 8, textAlign: "center", cursor: "pointer",
+        background: tripped ? "rgba(239,68,68,0.1)"  : "rgba(34,197,94,0.07)",
+        border:     `1px solid ${selected ? "var(--accent)" : tripped ? "rgba(239,68,68,0.35)" : "rgba(34,197,94,0.25)"}`,
+        transition: "all 0.2s",
+      }}
+    >
       <div style={{ fontSize: 15, fontWeight: 700, color }}>{breaker.name}</div>
       <div style={{ fontSize: 10, color: "var(--text-3)", marginTop: 2 }}>{breaker.id}</div>
       <div style={{
@@ -33,6 +37,57 @@ function BreakerCard({ breaker }) {
   );
 }
 
+const HCAUSE_LABEL = {
+  overload: "Overload", short_circuit: "Short circuit", ground_fault: "Ground fault",
+  equipment_failure: "Equipment failure", water_moisture: "Water / moisture intrusion",
+  wear_and_tear: "Wear and tear / aging component", external_power_event: "External power event",
+  human_error: "Human error", unknown: "Unknown / undetermined", other: "Other",
+};
+
+function BreakerHistoryPanel({ roomId, breakerLabel, onClose }) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    setLoading(true);
+    fetchBreakerHistory(roomId, breakerLabel)
+      .then(d => { if (mounted) setData(d); })
+      .catch(() => { if (mounted) setData({ reports: [] }); })
+      .finally(() => { if (mounted) setLoading(false); });
+    return () => { mounted = false; };
+  }, [roomId, breakerLabel]);
+
+  return (
+    <div className="card" style={{ padding: 0 }}>
+      <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--border-light)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h3 style={{ margin: 0 }}>Maintenance History — {breakerLabel}</h3>
+        <button className="btn btn-secondary" style={{ fontSize: 11, padding: "4px 9px" }} onClick={onClose}>Close</button>
+      </div>
+      {loading ? (
+        <div className="muted" style={{ padding: 16 }}>Loading history…</div>
+      ) : !data?.reports?.length ? (
+        <div className="muted" style={{ padding: 16 }}>No incident reports recorded for this breaker yet.</div>
+      ) : (
+        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {data.reports.map(r => (
+            <li key={r.id} style={{ padding: "12px 16px", borderBottom: "1px solid var(--border-light)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+                <span style={{ fontWeight: 600 }}>{HCAUSE_LABEL[r.causeCategory] || r.causeCategory}</span>
+                <span style={{ color: "var(--text-2)" }}>{r.submittedAt}</span>
+              </div>
+              <div style={{ fontSize: 12, color: "var(--text-2)", marginTop: 4 }}>{r.narrative}</div>
+              <div style={{ fontSize: 11, color: "var(--text-3)", marginTop: 4 }}>
+                By {r.submittedBy || "Unknown"} · {(r.status || "").replace("_", " ")}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 const SEVERITY_COLOR = { Critical: "#ef4444", Warning: "#f59e0b" };
 const ASTAT_COLOR    = { open: "#ef4444", acknowledged: "#f59e0b", resolved: "#22c55e" };
 const capitalize = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
@@ -46,8 +101,8 @@ export default function RoomDetail() {
   const [history,      setHistory]      = useState([]);
   const [openAlerts,   setOpenAlerts]   = useState([]);
   const [loading,      setLoading]      = useState(true);
-  const [resolving,    setResolving]    = useState(false);
-  const [resolveMsg,   setResolveMsg]   = useState("");
+  const [reportAlert,  setReportAlert]  = useState(null); // alert currently being resolved via report
+  const [historyBreaker, setHistoryBreaker] = useState(null); // breaker label whose maintenance history is shown
 
   const load = useCallback(() => {
     Promise.all([
@@ -82,26 +137,16 @@ export default function RoomDetail() {
     },
   });
 
-  async function handleResolveAll() {
-    if (openAlerts.length === 0) return;
-    setResolving(true);
-    setResolveMsg("");
-    try {
-      await Promise.all(
-        openAlerts.map(a => resolveAlert(parseInt(a.id.replace("AL-", ""), 10)))
-      );
-      setOpenAlerts([]);
-      setResolveMsg(`${openAlerts.length} alert(s) resolved.`);
-      setTimeout(() => setResolveMsg(""), 3000);
-      // Refresh history
-      fetchReportEvents({ room: id, per_page: 10 })
-        .then(e => setHistory(e.events ?? []))
-        .catch(() => {});
-    } catch {
-      setResolveMsg("Failed to resolve some alerts.");
-    } finally {
-      setResolving(false);
-    }
+  function openReport(alert) {
+    setReportAlert(alert);
+  }
+
+  function handleReportSubmitted(updatedAlert) {
+    setOpenAlerts(prev => prev.filter(a => a.id !== updatedAlert.id));
+    // Refresh history so the resolved alert shows up there
+    fetchReportEvents({ room: id, per_page: 10 })
+      .then(e => setHistory(e.events ?? []))
+      .catch(() => {});
   }
 
   if (loading) return <div className="muted" style={{ padding: 24 }}>Loading room {id}…</div>;
@@ -125,27 +170,6 @@ export default function RoomDetail() {
           <h2 style={{ marginBottom: 2 }}>Room {room.id}</h2>
           <p className="muted">Floor {room.floor} · {room.name}</p>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          {resolveMsg && (
-            <span style={{ fontSize: 13, color: "#22c55e" }}>{resolveMsg}</span>
-          )}
-          {!readOnly && (
-            <button
-              className="btn"
-              style={{
-                background: openAlerts.length > 0 ? "rgba(239,68,68,0.15)" : "rgba(255,255,255,0.05)",
-                color:      openAlerts.length > 0 ? "#ef4444" : "var(--text-3)",
-                border:     "1px solid",
-                borderColor: openAlerts.length > 0 ? "rgba(239,68,68,0.3)" : "transparent",
-                fontSize: 12,
-              }}
-              onClick={handleResolveAll}
-              disabled={resolving || openAlerts.length === 0}
-            >
-              {resolving ? "Resolving…" : `Resolve All${openAlerts.length > 0 ? ` (${openAlerts.length})` : ""}`}
-            </button>
-          )}
-        </div>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 14 }}>
@@ -156,14 +180,30 @@ export default function RoomDetail() {
           <div className="card">
             <h3 style={{ marginBottom: 14 }}>Breaker Panel</h3>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              {(room.breakers ?? []).map(b => <BreakerCard key={b.id} breaker={b} />)}
+              {(room.breakers ?? []).map(b => (
+                <BreakerCard
+                  key={b.id}
+                  breaker={b}
+                  selected={historyBreaker === b.id}
+                  onClick={() => setHistoryBreaker(prev => prev === b.id ? null : b.id)}
+                />
+              ))}
             </div>
+            <p className="muted" style={{ marginTop: 10, fontSize: 11 }}>Click a breaker to view its maintenance history.</p>
             {trippedCount > 0 && (
               <div style={{ marginTop: 14, fontSize: 12, color: "#f87171" }}>
                 {trippedCount} breaker{trippedCount > 1 ? "s" : ""} currently tripped — check the distribution board.
               </div>
             )}
           </div>
+
+          {historyBreaker && (
+            <BreakerHistoryPanel
+              roomId={room.id}
+              breakerLabel={historyBreaker}
+              onClose={() => setHistoryBreaker(null)}
+            />
+          )}
 
           {/* Alert history */}
           <div className="card" style={{ padding: 0 }}>
@@ -239,14 +279,33 @@ export default function RoomDetail() {
             <div className="card" style={{ padding: 0 }}>
               <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--border-light)" }}>
                 <h4 style={{ margin: 0 }}>Open Alerts</h4>
+                {!readOnly && (
+                  <p className="muted" style={{ margin: "3px 0 0", fontSize: 11 }}>
+                    File a report to resolve an alert.
+                  </p>
+                )}
               </div>
               <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
                 {openAlerts.map(a => (
-                  <li key={a.id} style={{ padding: "10px 14px", borderBottom: "1px solid var(--border-light)", fontSize: 13 }}>
+                  <li key={a.id} style={{ padding: "12px 14px", borderBottom: "1px solid var(--border-light)", fontSize: 13 }}>
                     <div style={{ fontWeight: 600 }}>{a.title}</div>
-                    <div style={{ fontSize: 11, color: "var(--text-2)", marginTop: 2 }}>
+                    <div style={{ fontSize: 11, color: "var(--text-2)", marginTop: 2, marginBottom: !readOnly ? 10 : 0 }}>
                       {a.breaker && `${a.breaker} · `}{a.time}
                     </div>
+                    {!readOnly && (
+                      <button
+                        className="btn"
+                        style={{
+                          width: "100%", fontSize: 12, fontWeight: 700, padding: "8px 10px",
+                          background: "#22c55e", color: "#06210f", border: "none",
+                          display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                          boxShadow: "0 1px 4px rgba(34,197,94,0.35)",
+                        }}
+                        onClick={() => openReport(a)}
+                      >
+                        File Report &amp; Resolve
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -254,6 +313,14 @@ export default function RoomDetail() {
           )}
         </div>
       </div>
+
+      {reportAlert && (
+        <IncidentReportForm
+          alert={reportAlert}
+          onClose={() => setReportAlert(null)}
+          onSubmitted={handleReportSubmitted}
+        />
+      )}
     </div>
   );
 }
